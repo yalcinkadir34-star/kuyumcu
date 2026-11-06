@@ -87,6 +87,9 @@ class WorkshopDeliveryController extends Controller
         return view('workshop-deliveries.create', [
             'accounts' => $accounts,
             'info' => $info,
+            // Müşteri seçilince altında güncel bakiyesi görünür
+            'balanceTexts' => Balances::textsForAccounts($accounts->pluck('id')->all()),
+            'hasBalances' => Balances::hasForAccounts($accounts->pluck('id')->all()),
             'selected' => $request->integer('cari') ?: null,
         ]);
     }
@@ -108,7 +111,8 @@ class WorkshopDeliveryController extends Controller
         return redirect()->route('workshop-deliveries.index')
             ->with('success', $message)
             ->with('receipt_delivery_id', $delivery->id)
-            ->with('ses', 'cikis');
+            ->with('ses', 'cikis')
+            ->with('bakiye_cari', $delivery->account_id);
     }
 
     public function destroy(Request $request, WorkOrderDelivery $delivery): RedirectResponse

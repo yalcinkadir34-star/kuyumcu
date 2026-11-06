@@ -132,6 +132,22 @@ const formatNumber = (number, decimals = 3) =>
 // Has hesabı: küsurat atılır (sunucudaki Workshop::hasMilli ile aynı), 15,61875 → 15,618
 const hasOf = (gram, purity) => Math.trunc(Math.round(gram * purity * 1e7) / 1e4) / 1000;
 
+// Cari has bakiyesi yazısı: pozitif = müşteri borçlu, negatif = alacaklı
+const balanceLabel = (has) => {
+    if (!Number.isFinite(has)) return '—';
+    const rounded = Math.round(has * 1000) / 1000;
+    if (rounded === 0) return '0,000 gr (bakiye yok)';
+    return `${formatNumber(Math.abs(rounded))} gr ${rounded > 0 ? 'borçlu' : 'alacaklı'}`;
+};
+
+// Formda seçili carinin bakiyesi (<form data-balance-texts data-has-balances>)
+const balanceOf = (form, accountId) => {
+    if (!accountId) return { text: '', has: NaN };
+    const texts = JSON.parse(form.dataset.balanceTexts || '{}');
+    const balances = JSON.parse(form.dataset.hasBalances || '{}');
+    return { text: `Güncel bakiye: ${texts[accountId] ?? 'Bakiye yok'}`, has: Number(balances[accountId] ?? 0) };
+};
+
 // "14 ayar", "14ayar", "14 AYAR", "14k" → 14 (ayarlar config/kuyumcu.php → ayar_milyem)
 const ayarPatternOf = (ayarMilyem) =>
     new RegExp(`(?:^|[^0-9])(${Object.keys(ayarMilyem).join('|')})\\s*(?:ayar|ayr|k)(?![a-zçğıöşü])`, 'i');
@@ -163,9 +179,20 @@ if (workOrderForm) {
     const ayarPattern = ayarPatternOf(ayarMilyem);
     const ayarOf = () => product.value.match(ayarPattern)?.[1] ?? null;
 
+    // Düzenlemede bu girişin hası bakiyede zaten var: "kayıttan sonra" hesabında önce geri eklenir
+    const ownAccount = workOrderForm.dataset.ownAccount || '';
+    const ownHas = Number(workOrderForm.dataset.ownHas || 0);
+
     const update = () => {
         const has = hasOf(parseNumber(gram.value), parsePurity(purity.value));
+        const balance = balanceOf(workOrderForm, account.value);
+        const base = balance.has + (account.value === ownAccount ? ownHas : 0);
+
         workOrderForm.querySelector('[data-has-out]').textContent = has > 0 ? formatNumber(has) : '—';
+        workOrderForm.querySelector('[data-account-balance]').textContent = balance.text;
+        workOrderForm.querySelector('[data-balance-now]').textContent = balanceLabel(balance.has);
+        // Giriş cariye has alacak yazar: bakiye has kadar azalır
+        workOrderForm.querySelector('[data-balance-after]').textContent = balanceLabel(base - (has > 0 ? has : 0));
     };
 
     const fill = () => {
@@ -322,6 +349,12 @@ if (deliveryForm) {
         set('[data-total-gram]', totalGram > 0 ? formatNumber(totalGram) : '—');
         set('[data-preview-has]', totalHas > 0 ? formatNumber(totalHas) : '—');
         set('[data-preview-remaining]', Number.isFinite(remaining) ? formatNumber(remaining - totalGram) : '—');
+
+        // Çıkış cariye has borç yazar: bakiye has kadar artar
+        const balance = balanceOf(deliveryForm, account.value);
+        set('[data-account-balance]', balance.text);
+        set('[data-balance-now]', balanceLabel(balance.has));
+        set('[data-balance-after]', balanceLabel(balance.has + totalHas));
 
         // Satışta ramat değişmez: "kalacak" kutusu gizlenir
         deliveryForm.querySelector('[data-preview-remaining-box]').classList.toggle('invisible', kind() !== 'atolye');

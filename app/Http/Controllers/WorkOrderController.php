@@ -7,6 +7,7 @@ use App\Models\Account;
 use App\Models\Currency;
 use App\Models\WorkOrder;
 use App\Support\Amount;
+use App\Support\Balances;
 use App\Support\Workshop;
 use App\Support\WorkshopTotals;
 use Illuminate\Http\RedirectResponse;
@@ -68,10 +69,10 @@ class WorkOrderController extends Controller
             .'Müşterinin carisine '.Amount::format($order->has_in, Currency::firstWhere('code', 'HAS')).' has alacak yazıldı.';
 
         if ($request->boolean('yeni')) {
-            return redirect()->route('work-orders.create', ['cari' => $order->account_id])->with('success', $message)->with('ses', 'giris');
+            return redirect()->route('work-orders.create', ['cari' => $order->account_id])->with('success', $message)->with('ses', 'giris')->with('bakiye_cari', $order->account_id);
         }
 
-        return redirect()->route('work-orders.show', $order)->with('success', $message)->with('ses', 'giris');
+        return redirect()->route('work-orders.show', $order)->with('success', $message)->with('ses', 'giris')->with('bakiye_cari', $order->account_id);
     }
 
     public function show(WorkOrder $workOrder): View
@@ -101,7 +102,8 @@ class WorkOrderController extends Controller
         $workOrder->saveWithTransactions($request->user());
 
         return redirect()->route('work-orders.show', $workOrder)
-            ->with('success', 'Giriş bilgileri güncellendi, cari has kaydı yeniden hesaplandı.');
+            ->with('success', 'Giriş bilgileri güncellendi, cari has kaydı yeniden hesaplandı.')
+            ->with('bakiye_cari', $workOrder->account_id);
     }
 
     public function destroy(Request $request, WorkOrder $workOrder): RedirectResponse
@@ -136,12 +138,17 @@ class WorkOrderController extends Controller
 
     private function formData(WorkOrder $order): array
     {
+        $accounts = Account::query()
+            ->where(fn ($q) => $q->where('is_active', true)->orWhere('id', $order->account_id))
+            ->orderBy('name')
+            ->get(['id', 'code', 'name']);
+
         return [
             'order' => $order,
-            'accounts' => Account::query()
-                ->where(fn ($q) => $q->where('is_active', true)->orWhere('id', $order->account_id))
-                ->orderBy('name')
-                ->get(['id', 'code', 'name']),
+            'accounts' => $accounts,
+            // Firma seçilince altında güncel bakiyesi görünür
+            'balanceTexts' => Balances::textsForAccounts($accounts->pluck('id')->all()),
+            'hasBalances' => Balances::hasForAccounts($accounts->pluck('id')->all()),
             // Her müşterinin son giriş milyemi, formda öneri olarak gösterilir
             'lastPurities' => WorkOrder::query()
                 ->whereIn('id', WorkOrder::query()->selectRaw('MAX(id)')->groupBy('account_id'))

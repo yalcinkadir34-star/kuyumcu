@@ -99,6 +99,39 @@ class AtolyeTest extends TestCase
         $this->assertSame(19_280, WorkshopTotals::forAccount($this->firma->id)['ramat_gram']);
     }
 
+    public function test_giris_kaydedilince_guncel_bakiye_ekranda_gorunur(): void
+    {
+        $this->giris(['yeni' => '1']);
+
+        $this->get(route('work-orders.create', ['cari' => $this->firma->id]))
+            ->assertSee('Güncel bakiye')
+            ->assertSee('117,000 gr')
+            ->assertSee('Alacaklı: biz müşteriye borçluyuz');
+    }
+
+    public function test_cikis_kaydedilince_guncel_bakiye_ekranda_gorunur(): void
+    {
+        $this->giris();
+        $this->cikis(['gross_out' => '200', 'purity_out' => '0,600'])->assertSessionHas('bakiye_cari', $this->firma->id);
+
+        // 200 × 0,600 = 120 borç − 117 alacak = 3 gr borçlu
+        $this->get(route('workshop-deliveries.index'))
+            ->assertSee('Güncel bakiye')
+            ->assertSee('3,000 gr')
+            ->assertSee('Borçlu: müşteri bize borçlu');
+    }
+
+    public function test_giris_ve_cikis_formunda_musterinin_bakiyesi_var(): void
+    {
+        $this->giris();
+
+        $this->assertSame('117,000 gr alacaklı', Balances::textsForAccounts([$this->firma->id])[$this->firma->id]);
+        $this->assertSame('-117.000', Balances::hasForAccounts([$this->firma->id])[$this->firma->id]);
+
+        $this->get(route('work-orders.create'))->assertOk()->assertSee('data-balance-after', false)->assertSee('117,000 gr alacakl', false);
+        $this->get(route('workshop-deliveries.create'))->assertOk()->assertSee('data-balance-after', false)->assertSee('-117.000', false);
+    }
+
     public function test_giriste_has_hesaplanir_ve_cariye_alacak_yazilir(): void
     {
         $order = $this->giris();

@@ -717,6 +717,14 @@ değil saat-dakika-saniye sırasına göre görmek istiyorum."
 - ⚠️ Masaya gelen herkes programı açabilir (kullanıcı bunu bilerek seçti)
 - Testler: 97 test, hepsi geçiyor (`AuthTest` otomatik girişe göre yeniden yazıldı)
 
+### ✅ v0.12: Atölye giriş ve çıkışında müşterinin bakiyesi ekranda (06.11.2026)
+- **Kullanıcı isteği:** "Her giriş çıkışta bakiyeyi ekranda görmek istiyorum" · "Gram, milyem, has yazan kısımda bakiyeyi de göster"
+- **Formda:** müşteri seçilince altında "Güncel bakiye: 130,163 gr alacaklı" (tüm birimler, `Balances::textsForAccounts`)
+- **Gram/milyem/has kutusunda:** "Şu anki bakiye" ve **"Kaydedince bakiye"** canlı hesaplanır (`Balances::hasForAccounts`, JS `balanceOf`/`balanceLabel`). Giriş has kadar alacak yazar (bakiye azalır), çıkış has kadar borç yazar (artar). Giriş düzenlenirken o girişin eski hası önce geri eklenir
+- **Kaydedince:** sayfanın üstünde büyük sarı kutu, müşterinin güncel bakiyesi (borçlu/alacaklı) (`session('bakiye_cari')` → `x-bakiye-ozet`, flash bileşeninde). Giriş, giriş düzenleme ve çıkış kaydında çıkar
+- Tarayıcıda denendi (kayıt atmadan): LUCİS 130,163 alacaklı → 10 gr × 0,585 çıkışta 124,313, girişte 136,013 ✓
+- Testler: 100 test, hepsi geçiyor
+
 ### 🧪 Deneme carileri
 - **`halit` (C00005, id 6)** ve **`kadir` (C00006, id 7)** kullanıcının **deneme** carileridir
 - **02.10.2026: ikisi de sıfırlandı** (kullanıcı: "deneme olarak halit ve kadir hesabını kullandık, bunları sıfırla").

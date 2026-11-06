@@ -11,7 +11,7 @@
     <div class="max-w-4xl">
         <x-page-header title="Atölyeden Çıkış" subtitle="Müşteriye teslim edilen ürünleri satır satır girin: her satırın kendi ürünü, gramı ve milyemi olabilir." :back="route('workshop-deliveries.index')" />
 
-        <form method="POST" action="{{ route('workshop-deliveries.store') }}" class="card" data-delivery-form data-info='@json($info)' data-ayar-milyem='@json(config("kuyumcu.ayar_milyem"))'>
+        <form method="POST" action="{{ route('workshop-deliveries.store') }}" class="card" data-delivery-form data-info='@json($info)' data-balance-texts='@json($balanceTexts)' data-has-balances='@json($hasBalances)' data-ayar-milyem='@json(config("kuyumcu.ayar_milyem"))'>
             @csrf
             <div class="grid gap-5 p-5 sm:grid-cols-2">
                 <div class="sm:col-span-2">
@@ -24,6 +24,7 @@
                     </select>
                     @error('account_id') <p class="field-error">{{ $message }}</p> @enderror
                     <p class="mt-1 text-sm text-stone-600" data-delivery-remaining></p>
+                    <p class="mt-0.5 text-sm font-medium text-stone-700" data-account-balance></p>
                 </div>
 
                 <div class="sm:col-span-2">
@@ -107,7 +108,7 @@
             </div>
 
             {{-- Toplamlar --}}
-            <div class="grid grid-cols-2 gap-px border-y border-stone-200 bg-stone-200 text-sm sm:grid-cols-3">
+            <div class="grid grid-cols-2 gap-px border-y border-stone-200 bg-stone-200 text-sm sm:grid-cols-5">
                 <div class="bg-white p-3">
                     <div class="text-xs text-stone-500">Toplam gram</div>
                     <div class="mt-0.5 text-lg font-semibold tabular-nums"><span data-total-gram>—</span> gr</div>
@@ -119,6 +120,14 @@
                 <div class="bg-white p-3" data-preview-remaining-box>
                     <div class="text-xs text-stone-500">Müşterinin atölyede kalacak ürünü</div>
                     <div class="mt-0.5 text-lg font-semibold tabular-nums"><span data-preview-remaining>—</span> gr</div>
+                </div>
+                <div class="bg-white p-3">
+                    <div class="text-xs text-stone-500">Şu anki bakiye</div>
+                    <div class="mt-0.5 text-lg font-semibold tabular-nums" data-balance-now>—</div>
+                </div>
+                <div class="bg-gold-50 p-3">
+                    <div class="text-xs text-gold-800">Kaydedince bakiye</div>
+                    <div class="mt-0.5 text-lg font-semibold tabular-nums text-gold-900" data-balance-after>—</div>
                 </div>
             </div>
 

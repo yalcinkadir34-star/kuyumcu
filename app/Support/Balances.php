@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Currency;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -127,6 +128,51 @@ class Balances
         }
 
         return $result;
+    }
+
+    /**
+     * Carilerin bakiyesi tek satır yazı olarak (formda müşteri seçilince gösterilir).
+     * Örn: "12,345 gr borçlu · 1.500,00 ₺ alacaklı", bakiye yoksa "Bakiye yok".
+     *
+     * @param  array<int>  $accountIds
+     * @return array<int, string> account_id => yazı
+     */
+    public static function textsForAccounts(array $accountIds): array
+    {
+        $balances = self::forAccounts($accountIds);
+        $currencies = Currency::query()->orderBy('sort')->get();
+
+        $texts = [];
+
+        foreach ($accountIds as $id) {
+            $parts = $currencies
+                ->filter(fn (Currency $c) => ($balances[$id][$c->id] ?? 0) !== 0)
+                ->map(function (Currency $c) use ($balances, $id) {
+                    $milli = $balances[$id][$c->id];
+
+                    return Amount::formatMilli(abs($milli), $c).($milli > 0 ? ' borçlu' : ' alacaklı');
+                });
+
+            $texts[$id] = $parts->isEmpty() ? 'Bakiye yok' : $parts->implode(' · ');
+        }
+
+        return $texts;
+    }
+
+    /**
+     * Carilerin has bakiyesi sayı olarak ("12.345"; pozitif = borçlu). Formda kayıttan sonraki bakiyeyi hesaplamak için.
+     *
+     * @param  array<int>  $accountIds
+     * @return array<int, string> account_id => has
+     */
+    public static function hasForAccounts(array $accountIds): array
+    {
+        $hasId = Currency::query()->where('code', 'HAS')->value('id');
+        $balances = self::forAccounts($accountIds);
+
+        return collect($accountIds)
+            ->mapWithKeys(fn (int $id) => [$id => Amount::fromMilli($balances[$id][$hasId] ?? 0)])
+            ->all();
     }
 
     private static function group(iterable $rows, string $key): array

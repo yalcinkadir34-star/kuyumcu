@@ -2,7 +2,9 @@
 @use('App\Support\Amount')
 @use('App\Support\Workshop')
 
-<div class="card" data-workorder-form data-last-purities='@json($lastPurities)' data-ayar-milyem='@json(config("kuyumcu.ayar_milyem"))'>
+<div class="card" data-workorder-form data-last-purities='@json($lastPurities)' data-ayar-milyem='@json(config("kuyumcu.ayar_milyem"))'
+     data-balance-texts='@json($balanceTexts)' data-has-balances='@json($hasBalances)'
+     @if ($order->exists) data-own-account="{{ $order->account_id }}" data-own-has="{{ $order->has_in }}" @endif>
     <div class="grid gap-5 p-5 sm:grid-cols-2">
         <div class="sm:col-span-2" data-quick-account data-url="{{ route('accounts.quick-store') }}">
             <label for="account_id" class="label">Firma <span class="text-red-500">*</span></label>
@@ -19,6 +21,7 @@
                 </button>
             </div>
             @error('account_id') <p class="field-error">{{ $message }}</p> @enderror
+            <p class="mt-1 text-sm font-medium text-stone-700" data-account-balance></p>
 
             {{-- Hızlı cari ekleme (sayfadan çıkmadan) --}}
             <div data-quick-account-panel class="mt-3 hidden rounded-lg border border-gold-200 bg-gold-50/60 p-4">
@@ -74,6 +77,16 @@
             <div class="text-xs font-medium text-gold-800">Has karşılığı (gram × milyem)</div>
             <div class="mt-1 text-2xl font-semibold tabular-nums text-gold-900"><span data-has-out>—</span> <span class="text-base font-normal">gr has</span></div>
             <div class="mt-0.5 text-xs text-gold-800">Firmanın carisine alacak yazılır</div>
+            <div class="mt-3 grid gap-2 border-t border-gold-200 pt-3 text-sm sm:grid-cols-2">
+                <div>
+                    <div class="text-xs text-gold-800">Şu anki bakiye</div>
+                    <div class="font-semibold tabular-nums text-stone-900" data-balance-now>—</div>
+                </div>
+                <div>
+                    <div class="text-xs text-gold-800">Kaydedince bakiye</div>
+                    <div class="text-lg font-semibold tabular-nums text-gold-900" data-balance-after>—</div>
+                </div>
+            </div>
         </div>
 
         <div>
