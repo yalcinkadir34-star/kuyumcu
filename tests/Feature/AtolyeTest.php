@@ -132,6 +132,21 @@ class AtolyeTest extends TestCase
         $this->get(route('workshop-deliveries.create'))->assertOk()->assertSee('data-balance-after', false)->assertSee('-117.000', false);
     }
 
+    public function test_giris_ve_cikis_listesinde_islemden_sonraki_bakiye_yazar(): void
+    {
+        $order = $this->giris(); // 200 × 0,585 = 117 has alacak
+        $this->cikis(['gross_out' => '160']); // 160 × 0,585 = 93,6 has borç
+        $line = $this->satir();
+
+        $after = Balances::hasAfterTransactions([$order->in_transaction_id, $line->out_transaction_id]);
+        $this->assertSame(-117_000, $after[$order->in_transaction_id]);
+        $this->assertSame(-23_400, $after[$line->out_transaction_id]);
+
+        // Giriş satırı, sonradan çıkış yapılsa da girişten hemen sonraki bakiyeyi gösterir
+        $this->get(route('work-orders.index'))->assertSeeInOrder(['Bakiye', 'A00001', '117,000 gr']);
+        $this->get(route('workshop-deliveries.index'))->assertSeeInOrder(['Bakiye', '93,600', '23,400 gr']);
+    }
+
     public function test_giriste_has_hesaplanir_ve_cariye_alacak_yazilir(): void
     {
         $order = $this->giris();

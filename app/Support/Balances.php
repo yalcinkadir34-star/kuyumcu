@@ -175,6 +175,48 @@ class Balances
             ->all();
     }
 
+    /**
+     * Verilen hareketlerin her birinden hemen sonra, o carinin has bakiyesi (atölye listelerindeki "Bakiye" sütunu).
+     * Fişteki gibi tarih + id sırasıyla yürüyen bakiye; sonradan araya kayıt girilirse ona göre değişir.
+     *
+     * @param  array<int>  $transactionIds
+     * @return array<int, int> transaction_id => milli (pozitif = borçlu)
+     */
+    public static function hasAfterTransactions(array $transactionIds): array
+    {
+        $transactionIds = array_values(array_filter($transactionIds));
+        $hasId = Currency::query()->where('code', 'HAS')->value('id');
+
+        if ($transactionIds === [] || ! $hasId) {
+            return [];
+        }
+
+        $accountIds = DB::table('transactions')->whereIn('id', $transactionIds)->distinct()->pluck('account_id');
+        $wanted = array_flip($transactionIds);
+
+        $rows = DB::table('transactions')
+            ->whereIn('account_id', $accountIds)
+            ->where('currency_id', $hasId)
+            ->where('account_direction', '!=', 0)
+            ->orderBy('account_id')
+            ->orderBy('date')
+            ->orderBy('id')
+            ->get(['id', 'account_id', 'amount', 'account_direction']);
+
+        $running = [];
+        $result = [];
+
+        foreach ($rows as $row) {
+            $running[$row->account_id] = ($running[$row->account_id] ?? 0) + Amount::toMilli($row->amount) * $row->account_direction;
+
+            if (isset($wanted[$row->id])) {
+                $result[$row->id] = $running[$row->account_id];
+            }
+        }
+
+        return $result;
+    }
+
     private static function group(iterable $rows, string $key): array
     {
         $result = [];

@@ -48,6 +48,10 @@ class WorkshopDeliveryController extends Controller
 
         return view('workshop-deliveries.index', [
             'deliveries' => $deliveries,
+            // Her çıkıştan (son satırından) hemen sonra müşterinin has bakiyesi
+            'balancesAfter' => Balances::hasAfterTransactions(
+                $deliveries->map(fn (WorkOrderDelivery $d) => $d->lines->max('out_transaction_id'))->all(),
+            ),
             'accounts' => Account::query()->whereHas('workshopDeliveries')->orderBy('name')->get(['id', 'name']),
             'summary' => WorkOrderController::summary(),
         ]);
