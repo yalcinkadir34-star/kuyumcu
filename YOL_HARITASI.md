@@ -725,6 +725,13 @@ değil saat-dakika-saniye sırasına göre görmek istiyorum."
 - Tarayıcıda denendi (kayıt atmadan): LUCİS 130,163 alacaklı → 10 gr × 0,585 çıkışta 124,313, girişte 136,013 ✓
 - Testler: 100 test, hepsi geçiyor
 
+### ✅ v0.12.1: Girişler ve çıkışlar listesinde Bakiye sütunu (06.11.2026)
+- **Kullanıcı isteği:** "Atölye girişler ve çıkışlar sayfasında No, Tarih, Müşteri, Gram, Milyem, Has'tan sonra Bakiye diye bir kısım ekle"
+- Has sütunundan sonra **Bakiye**: o giriş/çıkıştan **hemen sonraki** müşterinin has bakiyesi (B borçlu / A alacaklı rozetiyle), fişteki gibi. Sonradan yapılan işlemler eski satırı değiştirmez
+- `Balances::hasAfterTransactions`: sayfadaki müşterilerin has hareketleri tarih + id sırasıyla yürütülür (tek sorgu). Çok satırlı çıkışta son satırdan sonraki bakiye
+- Tarayıcıda gerçek veriyle kontrol edildi (MUSTAFA 164,656 → 0,218 çıkış → 164,438 ✓)
+- Testler: 101 test, hepsi geçiyor
+
 ### 🧪 Deneme carileri
 - **`halit` (C00005, id 6)** ve **`kadir` (C00006, id 7)** kullanıcının **deneme** carileridir
 - **02.10.2026: ikisi de sıfırlandı** (kullanıcı: "deneme olarak halit ve kadir hesabını kullandık, bunları sıfırla").
