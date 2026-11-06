@@ -44,8 +44,6 @@ class WorkOrderController extends Controller
 
         return view('work-orders.index', [
             'orders' => $orders,
-            // Her girişten hemen sonra müşterinin has bakiyesi
-            'balancesAfter' => Balances::hasAfterTransactions($orders->pluck('in_transaction_id')->all()),
             'accounts' => Account::query()->whereHas('workOrders')->orderBy('name')->get(['id', 'name']),
             'summary' => self::summary(),
         ]);
