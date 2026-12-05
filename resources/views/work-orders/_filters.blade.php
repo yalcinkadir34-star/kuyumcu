@@ -7,6 +7,15 @@
         @if ($selected ?? null)
             <a href="{{ route($route, request()->only(['baslangic', 'bitis'])) }}" class="btn btn-secondary py-1.5">← Tüm müşteriler</a>
             <h2 class="truncate text-lg font-semibold text-stone-900">{{ $selected->name }}</h2>
+            {{-- Müşterinin şu anki has bakiyesi (girişler ve çıkışlar dahil, en son işlemden sonra) --}}
+            @php
+                $hasCurrency = \App\Models\Currency::firstWhere('code', 'HAS');
+                $currentHas = \App\Support\Balances::forAccounts([$selected->id])[$selected->id][$hasCurrency->id] ?? 0;
+            @endphp
+            <span class="rounded-lg border border-stone-200 bg-white px-3 py-1 text-sm shadow-sm" data-current-balance>
+                <span class="text-stone-500">Güncel bakiye:</span>
+                <x-cari-bakiye :milli="$currentHas" :currency="$hasCurrency" />
+            </span>
         @elseif (request('q'))
             <a href="{{ route($route, request()->only(['baslangic', 'bitis'])) }}" class="btn btn-secondary py-1.5">← Tüm müşteriler</a>
             <span class="text-sm text-stone-500">Arama: <b class="text-stone-800">{{ request('q') }}</b></span>

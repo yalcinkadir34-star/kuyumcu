@@ -53,8 +53,6 @@ class WorkOrderController extends Controller
 
         return view('work-orders.index', [
             'orders' => $orders,
-            // Her girişten hemen sonra müşterinin has bakiyesi (fişteki "Son durum" gibi)
-            'balancesAfter' => Balances::hasAfterTransactions($orders->pluck('in_transaction_id')->all()),
             'selected' => ($filters['cari'] ?? null) ? Account::find($filters['cari']) : null,
             'summary' => self::summary(),
         ]);

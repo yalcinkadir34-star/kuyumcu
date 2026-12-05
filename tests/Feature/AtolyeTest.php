@@ -442,12 +442,16 @@ class AtolyeTest extends TestCase
             ],
         ])->assertSessionHasNoErrors();
 
+        // Girişler: satır satır bakiye yok (giriş çıkıştan önce yapıldığı için ara bakiye kafa karıştırıyordu, LUCİS A00347);
+        // üstte müşterinin güncel bakiyesi
         $this->get(route('work-orders.index', ['cari' => $this->firma->id]))
-            ->assertSee('Bakiye')
-            ->assertSeeInOrder(['117,000', '117,000 gr', 'A']);
+            ->assertSeeInOrder(['Döküm Firması', 'Güncel bakiye:', '36,150 gr', 'A'])
+            ->assertDontSee('117,000 gr')
+            ->assertDontSee('Bu girişten hemen sonra', false);
 
-        // Liste yeniden eskiye: önce ikinci çıkış (36,15), sonra birinci (54,5)
+        // Çıkışlar: satırda bakiye (fişteki Son durum), liste yeniden eskiye; üstte de güncel bakiye
         $this->get(route('workshop-deliveries.index', ['cari' => $this->firma->id]))
+            ->assertSeeInOrder(['Güncel bakiye:', '36,150 gr'])
             ->assertSee('Bakiye')
             ->assertSeeInOrder(['T00002', '36,150 gr', 'T00001', '54,500 gr']);
 

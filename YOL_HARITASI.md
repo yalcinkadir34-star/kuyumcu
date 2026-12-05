@@ -825,6 +825,16 @@ değil saat-dakika-saniye sırasına göre görmek istiyorum."
 - Test: kullanıcının örneğine iade senaryosu eklendi (71,24 gr 0,625 girip 0,625 çıkınca verilen 3,832 ve net aynı kalır)
 - Testler: 111 test, hepsi geçiyor
 
+### ✅ v0.16.4: Girişlerde satır bakiyesi kaldırıldı, üstte güncel bakiye (05.12.2026)
+- **Kullanıcı sorusu:** "LUCİS'te mal girdikten sonra 295,96 olacak, sen nasıl 380 küsur çıkarıyorsun?" A00347 (04.12 15:30) girişten
+  hemen sonraki bakiye 382,415; iki çıkış (T00455, T00456, 15:49) sonra 295,962. Kullanıcı giriş + çıkışı tek iş gibi düşünüyor;
+  girişler listesindeki ara bakiye kafa karıştırıyor (6 Kasım'daki geri almanın da muhtemel sebebi)
+- **Kullanıcının onayladığı öneri:**
+  - **Girişler** listesinden Bakiye sütunu **kaldırıldı**
+  - **Çıkışlar** listesinde Bakiye sütunu **kalıyor** (fişteki "Son durum" ile aynı)
+  - İki listede de müşteri adının yanında **"Güncel bakiye"** (en son işlemden sonra, `work-orders/_filters`)
+- Testler: 111 test, hepsi geçiyor
+
 ### 🧪 Deneme carileri
 - **`halit` (C00005, id 6)** ve **`kadir` (C00006, id 7)** kullanıcının **deneme** carileridir
 - **02.10.2026: ikisi de sıfırlandı** (kullanıcı: "deneme olarak halit ve kadir hesabını kullandık, bunları sıfırla").
