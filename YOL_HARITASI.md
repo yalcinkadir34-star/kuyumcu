@@ -801,6 +801,19 @@ değil saat-dakika-saniye sırasına göre görmek istiyorum."
 - Kontrol: MİNAS T00452 → 73,422 A (fişle aynı)
 - Testler: 110 test, hepsi geçiyor
 
+### ✅ v0.16.2: İşçilikte alınan/verilen kullanıcının hesabına göre (05.12.2026)
+- **Kullanıcı itirazı:** "MUSTAFA'daki işçilik doğru değil. Giren 2016,61, çıkan 1633,33; aradaki farka 10 milyem işçilik veriyorum,
+  383,28 × 0,010 = 3,832 has. Sen nasıl 21 küsur çıkardın?"
+- Eski gösterim: verilen işçilik **bütün giren gramlar** × 0,010 (21,911), alınan ise ayarın gerçek milyemine göre (51,537). Net aynıydı (29,626) ama ayrım yanlıştı
+- **Yeni (kullanıcının hesabı):**
+  - **Alınan** = çıkan gram × (çıkış milyemi − giriş milyemi): 0,595 ile girip 0,625 ile çıkan → 0,030
+  - **Verilen** = (giren − çıkan gram) × girişte verilen işçilik: sadece ramatta kalan gramlar
+  - Giriş milyemi: müşterinin o ayardaki girişlerinin ortalaması (ayar ayar). Net değişmez
+- Sayfada "Giren gr" sütunu; müşteri dökümünde "Giriş işçiliği" (ortalama) sütunu
+- MUSTAFA sonucu: alınan **33,808**, verilen **4,182**, net **29,626**. Kullanıcının 3,832'sinden fark: 14 ayarda A00234/A00293 0,625 ile
+  (73,16 gr), A00049/A00212 0,585 ile girilmiş → 14 ayar ortalama giriş işçiliği 0,0115 (düz 0,010 ile 3,833 çıkıyor). Kullanıcıya soruldu
+- Testler: 111 test, hepsi geçiyor (kullanıcının örneği test olarak eklendi: 2016,61 / 1633,33 → verilen 3,832)
+
 ### 🧪 Deneme carileri
 - **`halit` (C00005, id 6)** ve **`kadir` (C00006, id 7)** kullanıcının **deneme** carileridir
 - **02.10.2026: ikisi de sıfırlandı** (kullanıcı: "deneme olarak halit ve kadir hesabını kullandık, bunları sıfırla").

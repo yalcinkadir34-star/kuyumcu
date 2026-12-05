@@ -38,12 +38,12 @@
         <div class="card p-5">
             <div class="text-sm font-medium text-stone-500">Alınan işçilik</div>
             <div class="mt-2 text-2xl font-semibold tabular-nums text-gold-800">{{ $f($total['cikis_iscilik']) }} gr</div>
-            <div class="mt-1 text-xs text-stone-500">Çıkışlarda ayarın üstündeki milyem · {{ $f($total['cikis_gram']) }} gr ürün</div>
+            <div class="mt-1 text-xs text-stone-500">Çıkan gram × (çıkış milyemi − giriş milyemi) · {{ $f($total['cikis_gram']) }} gr ürün</div>
         </div>
         <div class="card p-5">
             <div class="text-sm font-medium text-stone-500">Verilen işçilik</div>
             <div class="mt-2 text-2xl font-semibold tabular-nums text-stone-700">{{ $f($total['giris_iscilik']) }} gr</div>
-            <div class="mt-1 text-xs text-stone-500">Girişlerde ayarın üstünde yazılan milyem (ör. 0,595)</div>
+            <div class="mt-1 text-xs text-stone-500">(Giren − çıkan gram) × girişte verilen işçilik (ör. 0,595 → 0,010)</div>
         </div>
     </div>
 
@@ -58,6 +58,7 @@
                 <thead>
                     <tr>
                         <th>Müşteri</th>
+                        <th class="text-right">Giren gr</th>
                         <th class="text-right">Çıkan gr</th>
                         <th class="text-right">Alınan işçilik</th>
                         <th class="text-right">Verilen işçilik</th>
@@ -70,6 +71,7 @@
                         <tr @class(['cursor-pointer', 'bg-gold-50/60' => $selected && $selected['account']->id === $row['account']->id])
                             onclick="window.location='{{ $url }}'">
                             <td><a href="{{ $url }}" class="font-medium text-stone-900 hover:text-gold-700">{{ $row['account']->name }}</a></td>
+                            <td class="text-right tabular-nums">{{ $f($row['giris_gram']) }}</td>
                             <td class="text-right tabular-nums">{{ $f($row['cikis_gram']) }}</td>
                             <td class="text-right tabular-nums text-gold-800">{{ $f($row['cikis_iscilik']) }}</td>
                             <td class="text-right tabular-nums text-stone-600">{{ $row['giris_iscilik'] ? $f($row['giris_iscilik']) : '—' }}</td>
@@ -77,7 +79,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="py-12 text-center text-stone-500">Bu aralıkta atölye işlemi yok.</td>
+                            <td colspan="6" class="py-12 text-center text-stone-500">Bu aralıkta atölye işlemi yok.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -85,6 +87,7 @@
                     <tfoot>
                         <tr class="bg-stone-50 font-semibold">
                             <td class="px-4 py-2.5">Toplam</td>
+                            <td class="px-4 py-2.5 text-right tabular-nums">{{ $f($total['giris_gram']) }}</td>
                             <td class="px-4 py-2.5 text-right tabular-nums">{{ $f($total['cikis_gram']) }}</td>
                             <td class="px-4 py-2.5 text-right tabular-nums text-gold-800">{{ $f($total['cikis_iscilik']) }}</td>
                             <td class="px-4 py-2.5 text-right tabular-nums">{{ $f($total['giris_iscilik']) }}</td>
@@ -108,10 +111,12 @@
                     <thead>
                         <tr>
                             <th>Ayar</th>
+                            <th class="text-right">Giren gr</th>
                             <th class="text-right">Çıkan gr</th>
+                            <th class="text-right" title="Girişte ayarın üstünde yazılan milyem, ortalama (ör. 0,595 − 0,585 = 0,010)">Giriş işçiliği</th>
                             <th class="text-right">Alınan işçilik</th>
-                            <th class="text-right">Ort. işçilik milyemi</th>
-                            <th class="text-right">Verilen işçilik</th>
+                            <th class="text-right" title="Alınan işçilik ÷ çıkan gram">Ort. alınan milyem</th>
+                            <th class="text-right" title="(Giren − çıkan gram) × giriş işçiliği">Verilen işçilik</th>
                             <th class="text-right">Net</th>
                         </tr>
                     </thead>
@@ -119,7 +124,9 @@
                         @foreach ($selected['ayarlar'] as $ayar => $row)
                             <tr>
                                 <td class="font-semibold text-stone-900">{{ $ayar ? $ayar.' ayar' : 'Ayarı belirsiz' }}</td>
+                                <td class="text-right tabular-nums">{{ $f($row['giris_gram']) }}</td>
                                 <td class="text-right tabular-nums">{{ $f($row['cikis_gram']) }}</td>
+                                <td class="text-right tabular-nums text-stone-600">{{ $row['giris_milyem'] ? number_format($row['giris_milyem'] / 10000, 4, ',', '.') : '—' }}</td>
                                 <td class="text-right tabular-nums text-gold-800">{{ $f($row['cikis_iscilik']) }}</td>
                                 <td class="text-right tabular-nums text-stone-600">
                                     {{ $row['cikis_gram'] ? number_format($row['cikis_iscilik'] / $row['cikis_gram'], 3, ',', '.') : '—' }}
@@ -135,8 +142,9 @@
     @endif
 
     <p class="mt-4 text-xs text-stone-500">
-        Milyem = ayarın milyemi + işçilik (14 ayar: 0,585 + 0,040 = 0,625). Alınan işçilik: çıkış gramı × (çıkış milyemi − ayar milyemi).
-        Verilen işçilik: girişte ayarın üstünde yazılan milyem (0,595 → 0,010). Satışta sadece işçilik alındıysa (ör. 0,015) milyemin tamamı işçiliktir.
+        Milyem = ayarın milyemi + işçilik (14 ayar: 0,585 + 0,040 = 0,625). Alınan işçilik: çıkan gram × (çıkış milyemi − giriş milyemi),
+        ör. 0,595 ile girip 0,625 ile çıkan üründe 0,030. Verilen işçilik: ramatta kalan gram (giren − çıkan) × girişte ayarın üstünde yazılan milyem (0,595 → 0,010).
+        Giriş milyemi müşterinin o ayardaki girişlerinin ortalamasıdır. Satışta sadece işçilik alındıysa (ör. 0,015) milyemin tamamı işçiliktir.
         Ayar ürün adından okunur (ör. "14 AYAR").
     </p>
 @endsection

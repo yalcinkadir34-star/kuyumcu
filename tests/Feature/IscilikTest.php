@@ -58,12 +58,17 @@ class IscilikTest extends TestCase
 
         $labor = Labor::forAccounts();
 
-        $this->assertSame(5_600, $labor[$minas->id]['cikis_iscilik']);
-        $this->assertSame(2_000, $labor[$minas->id]['giris_iscilik']);
-        $this->assertSame(3_600, $labor[$minas->id]['net']);
-        $this->assertSame(4_000, $labor[$minas->id]['ayarlar'][14]['cikis_iscilik']);
+        // 14 ayar: 0,595 ile girip 0,625 ile çıktı → alınan 100 × 0,030 = 3;
+        // verilen: ramatta kalan (200 − 100) × 0,010 = 1 (çıkan 100 gr'ın 0,010'u çıkışta geri alındı)
+        $this->assertSame(3_000, $labor[$minas->id]['ayarlar'][14]['cikis_iscilik']);
+        $this->assertSame(1_000, $labor[$minas->id]['ayarlar'][14]['giris_iscilik']);
         $this->assertSame(2_000, $labor[$minas->id]['ayarlar'][14]['net']);
+        $this->assertSame(100, $labor[$minas->id]['ayarlar'][14]['giris_milyem']); // 0,0100
+        // 18 ayar: 0,750 ile girdi (işçiliksiz), 0,790 ile çıktı → 40 × 0,040 = 1,6
         $this->assertSame(1_600, $labor[$minas->id]['ayarlar'][18]['net']);
+        $this->assertSame(4_600, $labor[$minas->id]['cikis_iscilik']);
+        $this->assertSame(1_000, $labor[$minas->id]['giris_iscilik']);
+        $this->assertSame(3_600, $labor[$minas->id]['net']);
         $this->assertSame(700, $labor[$altinay->id]['net']);
 
         // Sayfa: en çok kazandıran üstte, toplam net 4,3
@@ -71,11 +76,25 @@ class IscilikTest extends TestCase
             ->assertOk()
             ->assertSee('İşçilik')
             ->assertSeeInOrder(['Net işçilik kazancı', '4,300 gr has'])
-            ->assertSeeInOrder(['Minas', '5,600', '2,000', '3,600', 'Altınay', '0,700']);
+            ->assertSeeInOrder(['Minas', '250,000', '140,000', '4,600', '1,000', '3,600', 'Altınay', '0,700']);
 
         // Müşteriye tıklayınca ayar ayar
         $this->get(route('labor.index', ['cari' => $minas->id]))
-            ->assertSeeInOrder(['Minas · ayar bazında işçilik', '14 ayar', '100,000', '4,000', '0,040', '2,000', '18 ayar', '40,000', '1,600', '0,040']);
+            ->assertSeeInOrder(['Minas · ayar bazında işçilik', '14 ayar', '200,000', '100,000', '0,0100', '3,000', '0,030', '1,000', '2,000', '18 ayar', '50,000', '40,000', '1,600', '0,040']);
+    }
+
+    public function test_kullanicinin_ornegi_verilen_iscilik_ramatta_kalan_gram_uzerinden(): void
+    {
+        // Kullanıcının MUSTAFA hesabı: giren − çıkan = 383,28 gr, 0,010 işçilik → 3,832 has verilen
+        $mustafa = Account::factory()->create(['name' => 'Mustafa']);
+        $this->giris($mustafa, '14 AYAR', '2016,61', '0,595');
+        $this->cikis($mustafa, [['product' => '14 ayar', 'gross_out' => '1633,33', 'purity_out' => '0,625']]);
+
+        $labor = Labor::forAccounts()[$mustafa->id];
+
+        $this->assertSame(3_832, $labor['giris_iscilik']);            // 383,28 × 0,010
+        $this->assertSame(48_999, $labor['cikis_iscilik']);           // 1633,33 × 0,030
+        $this->assertSame(48_999 - 3_832, $labor['net']);
     }
 
     public function test_tarih_araligi_ve_menu(): void
