@@ -25,6 +25,7 @@
                         <th class="text-right">Gram</th>
                         <th class="text-right">Milyem</th>
                         <th class="text-right">Has</th>
+                        <th class="text-right" title="Bu girişten hemen sonra müşterinin has bakiyesi (B = borçlu, A = alacaklı)">Bakiye</th>
                         @if (auth()->user()->isAdmin())
                             <th class="w-12"></th>
                         @endif
@@ -44,6 +45,7 @@
                             <td class="text-right tabular-nums whitespace-nowrap">{{ Amount::format($order->gross_in, $gr, false) }}</td>
                             <td class="text-right tabular-nums text-stone-600">{{ Workshop::formatPurity($order->purity) }}</td>
                             <td class="text-right font-medium tabular-nums whitespace-nowrap text-gold-800">{{ Amount::format($order->has_in, $gr, false) }}</td>
+                            <td class="text-right"><x-cari-bakiye :milli="$balancesAfter[$order->in_transaction_id] ?? 0" :currency="$gr" /></td>
                             @if (auth()->user()->isAdmin())
                                 <td class="text-right whitespace-nowrap" onclick="event.stopPropagation()">
                                     <form method="POST" action="{{ route('work-orders.destroy', $order) }}" class="inline"
@@ -59,7 +61,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ auth()->user()->isAdmin() ? 7 : 6 }}" class="py-12 text-center text-stone-500">
+                            <td colspan="{{ auth()->user()->isAdmin() ? 8 : 7 }}" class="py-12 text-center text-stone-500">
                                 @if (request()->hasAny(['q', 'cari', 'baslangic', 'bitis']))
                                     Kayıt bulunamadı.
                                 @else

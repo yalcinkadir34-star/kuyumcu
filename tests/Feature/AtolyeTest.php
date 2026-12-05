@@ -428,6 +428,34 @@ class AtolyeTest extends TestCase
         $this->get(route('work-orders.index', ['q' => 'küpe']))->assertSee('8 ayar küpe')->assertDontSee('14 ayar bilezik');
     }
 
+    public function test_giris_ve_cikis_listesinde_islemden_sonraki_bakiye(): void
+    {
+        // Giriş: 200 × 0,585 = 117 has alacak → bakiye 117 A
+        $this->giris(['gross_in' => '200', 'purity' => '0,585', 'received_at' => '2026-09-01T10:00:00']);
+        // Çıkış 1: 100 × 0,625 = 62,5 → 54,5 A · Çıkış 2 (iki satır): 20 × 0,625 + 10 × 0,585 = 18,35 → 36,15 A
+        $this->cikis(['gross_out' => '100', 'purity_out' => '0,625', 'delivered_at' => '2026-09-10T10:00:00']);
+        $this->actingAs($this->user)->post(route('workshop-deliveries.store'), [
+            'account_id' => $this->firma->id, 'delivered_at' => '2026-09-11T10:00:00', 'kind' => 'atolye',
+            'lines' => [
+                ['product' => '14 ayar', 'gross_out' => '20', 'purity_out' => '0,625'],
+                ['product' => '14 ayar', 'gross_out' => '10', 'purity_out' => '0,585'],
+            ],
+        ])->assertSessionHasNoErrors();
+
+        $this->get(route('work-orders.index', ['cari' => $this->firma->id]))
+            ->assertSee('Bakiye')
+            ->assertSeeInOrder(['117,000', '117,000 gr', 'A']);
+
+        // Liste yeniden eskiye: önce ikinci çıkış (36,15), sonra birinci (54,5)
+        $this->get(route('workshop-deliveries.index', ['cari' => $this->firma->id]))
+            ->assertSee('Bakiye')
+            ->assertSeeInOrder(['T00002', '36,150 gr', 'T00001', '54,500 gr']);
+
+        // Fişteki "Son durum" ile aynı
+        $this->get(route('workshop-deliveries.receipt', WorkOrderDelivery::firstWhere('number', 'T00002')))
+            ->assertSeeInOrder(['SON DURUM', '36,150 gr']);
+    }
+
     public function test_atolye_sayfalari_acilir(): void
     {
         $bilezik = $this->giris();

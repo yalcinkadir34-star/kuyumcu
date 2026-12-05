@@ -792,6 +792,15 @@ değil saat-dakika-saniye sırasına göre görmek istiyorum."
   - MİNAS'ta T00165 yazım hatası (0,0615) işçiliği yaklaşık −1,8 has etkiliyor (kullanıcıya bildirildi)
 - Testler: 109 test, hepsi geçiyor
 
+### ✅ v0.16.1: Atölye girişler ve çıkışlar listesinde Bakiye sütunu (05.12.2026)
+- **Kullanıcı isteği (fiş fotoğrafıyla):** "Fişin en altındaki 73,422'yi gram, milyem, has yazan yerin sağına sütun olarak ekle; hem girişte hem çıkışta"
+- Her satırda o işlemden **hemen sonraki has bakiyesi** (fişteki "Son durum" ile aynı; B = borçlu, A = alacaklı).
+  Çok satırlı çıkışta toplam satırı hizasında. `Balances::hasAfterTransactions()` (tarih + id sırasıyla yürüyen bakiye)
+- Not: aynı sütun 06.11.2026'da v0.12.1 olarak eklenip geri alınmıştı (o zaman liste müşterileri karışık gösteriyordu);
+  v0.14'ten beri liste müşteri müşteri açıldığı için yeniden eklendi
+- Kontrol: MİNAS T00452 → 73,422 A (fişle aynı)
+- Testler: 110 test, hepsi geçiyor
+
 ### 🧪 Deneme carileri
 - **`halit` (C00005, id 6)** ve **`kadir` (C00006, id 7)** kullanıcının **deneme** carileridir
 - **02.10.2026: ikisi de sıfırlandı** (kullanıcı: "deneme olarak halit ve kadir hesabını kullandık, bunları sıfırla").

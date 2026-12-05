@@ -39,6 +39,7 @@
                         <th class="text-right">Gram</th>
                         <th class="text-right">Milyem</th>
                         <th class="text-right">Has</th>
+                        <th class="text-right" title="Bu çıkıştan hemen sonra müşterinin has bakiyesi, fişteki Son durum (B = borçlu, A = alacaklı)">Bakiye</th>
                         <th class="w-24"></th>
                     </tr>
                 </thead>
@@ -85,6 +86,10 @@
                                     <span class="font-medium">{{ Amount::formatMilli($delivery->hasOutMilli(), $gr, false) }}</span>
                                 @endif
                             </td>
+                            {{-- Çok satırlı çıkışta toplam satırının hizasında --}}
+                            <td class="text-right align-bottom">
+                                <x-cari-bakiye :milli="$balancesAfter[$delivery->lines->max('out_transaction_id')] ?? 0" :currency="$gr" />
+                            </td>
                             <td class="text-right whitespace-nowrap">
                                 <a href="{{ route('workshop-deliveries.receipt', $delivery) }}" data-print-receipt
                                    class="inline-flex items-center gap-1 rounded px-1.5 py-1 text-xs font-medium text-stone-500 hover:bg-gold-50 hover:text-gold-800" title="Müşteri fişini yazdır">
@@ -105,7 +110,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="py-12 text-center text-stone-500">
+                            <td colspan="8" class="py-12 text-center text-stone-500">
                                 @if (request()->hasAny(['q', 'cari', 'baslangic', 'bitis']))
                                     Kayıt bulunamadı.
                                 @else
