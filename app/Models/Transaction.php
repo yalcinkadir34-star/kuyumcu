@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['date', 'type', 'account_id', 'cash_register_id', 'currency_id', 'amount', 'document_no', 'description'])]
+#[Fillable(['date', 'type', 'account_id', 'cash_register_id', 'currency_id', 'amount', 'document_no', 'description', 'ramat'])]
 class Transaction extends Model
 {
     protected function casts(): array
@@ -19,6 +19,7 @@ class Transaction extends Model
             'account_direction' => 'integer',
             'cash_direction' => 'integer',
             'reconciled_at' => 'datetime',
+            'ramat' => 'boolean',
         ];
     }
 

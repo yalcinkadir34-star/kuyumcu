@@ -737,6 +737,25 @@ değil saat-dakika-saniye sırasına göre görmek istiyorum."
   (muhtemelen 0,615) → has 0,209 yazılmış, doğrusu 2,097 olurdu
 - Testler: 102 test, hepsi geçiyor
 
+### ✅ v0.13.1: Ramatta kalan has: satış ve has altın dahil, gerçek ayar milyemiyle (05.12.2026)
+- **Kullanıcı isteği:** "Yaptığım işte ramatta kalan hası görmek istiyorum; satış oluyor ama ramatım sonuçta değişiyor"
+- **Kullanıcının seçimleri:** satışta müşterinin verdiği has altın ramata **giriş** sayılır; çıkan ürünün hası **ayarın gerçek milyemiyle**
+  düşülür (14 ayar 0,615 ile çıksa da 0,585) → işçilik farkı ramata karışmaz
+- **Ramatta kalan has** (`WorkshopTotals::realHas`, müşteri bazında):
+  `+ atölye girişleri (gram × ayar milyemi) + teslim alınan has altın − verilen has altın − atölye çıkışları − satış çıkışları (gram × ayar milyemi)`
+  - Satış satırı ayar milyeminden düşük milyemle çıktıysa (ör. ALTINAY "döküm" 0,015) sadece işçilik alınmıştır, altın müşterinindir → düşülmez
+  - Gerçek milyem: `Workshop::realPurity()` (ayar ürün adından, yoksa milyemden)
+- **Has altın işareti:** `transactions.ramat` (boolean). Hareket formunda "Fiziksel has altın (ramata işlenir)" kutusu; sadece Has gr + cari ile kaydedilir.
+  Alacak yönü = müşteriden alındı, borç yönü = müşteriye verildi. Devir/düzeltme işaretlenmez. Cari ekstrede "Has altın · ramat" etiketi
+  - **Kullanıcı bilgisi:** ALTINAY 44,670 = **devir** (işaretsiz), 110 ve 60 = müşteriden alınan has ödemesi → **işaretlendi** (id 11, 714)
+  - Yedek: `storage/app/yedek/kuyumcu-2026-12-05-ramat-isareti-oncesi.sql`
+- **Ramat sayfası:** "Ramattaki has" kartı → **Ramatta kalan has**; müşteri tablosunda "Ramatta kalan has" sütunu (üzerine gelince döküm);
+  sadece satış yapılan müşteri (ALTINAY) de listede; ayar tablosunda ramat has = ramat gram × ayar milyemi
+- İlk sonuç (05.12.2026): toplam **790,014 has**. LUCİS 349,560 · MUSTAFA 225,009 · MİNAS 209,160 · ALEYNA 14,188 · ALTINAY −7,903
+  (ALTINAY eksi: devirdeki has altın sistem öncesi verilmiş, işaretsiz)
+- Bilançodaki "Atölyede" sütunu eski hesapla (ramat gram × ortalama giriş milyemi) duruyor, değiştirilmedi
+- Testler: 104 test, hepsi geçiyor
+
 ### 🧪 Deneme carileri
 - **`halit` (C00005, id 6)** ve **`kadir` (C00006, id 7)** kullanıcının **deneme** carileridir
 - **02.10.2026: ikisi de sıfırlandı** (kullanıcı: "deneme olarak halit ve kadir hesabını kullandık, bunları sıfırla").

@@ -55,6 +55,17 @@
             <p class="mt-1 text-xs text-stone-500">Ondalık için virgül: 1.250,50 · Has altın: 12,345 gr</p>
             @error('amount') <p class="field-error">{{ $message }}</p> @enderror
             @error('currency_id') <p class="field-error">{{ $message }}</p> @enderror
+
+            {{-- Sadece Has gr seçiliyken anlamlı (sunucu diğer birimlerde yok sayar) --}}
+            <label class="mt-3 flex items-start gap-2 rounded-lg border border-gold-200 bg-gold-50/60 px-3 py-2 text-sm text-stone-700">
+                <input type="hidden" name="ramat" value="0">
+                <input type="checkbox" name="ramat" value="1" class="mt-0.5 size-4 accent-amber-600"
+                       @checked(old('ramat', $transaction->ramat))>
+                <span>
+                    <b>Fiziksel has altın</b> (ramata işlenir)
+                    <span class="block text-xs text-stone-500">Müşteriden has altın teslim aldıysan ya da müşteriye has altın verdiysen işaretle. Devir ve düzeltmelerde işaretleme. Sadece Has gr için.</span>
+                </span>
+            </label>
         </div>
 
         <div>

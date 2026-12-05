@@ -31,18 +31,34 @@ class RamatController extends Controller
         $to = $filters['bitis'] ?? null;
 
         $totals = WorkshopTotals::forAccounts(null, $from, $to);
-        $accounts = Account::query()->whereIn('id', array_keys($totals))->get()->keyBy('id');
+        // Ramatta kalan gerçek has (satış ve has altın dahil); sadece satış yapılan müşteri de listede görünür
+        $real = WorkshopTotals::realHas(null, $from, $to);
+        $ids = array_unique([...array_keys($totals), ...array_keys($real)]);
+        $accounts = Account::query()->whereIn('id', $ids)->get()->keyBy('id');
+        $emptyReal = ['giris' => 0, 'has_alinan' => 0, 'has_verilen' => 0, 'cikis_atolye' => 0, 'cikis_satis' => 0, 'kalan' => 0];
 
-        $customers = collect($totals)
-            ->map(fn (array $row, int $id) => $row + ['account' => $accounts[$id]])
-            ->sortByDesc('ramat_gram')
+        $customers = collect($ids)
+            ->filter(fn (int $id) => isset($accounts[$id]))
+            ->map(fn (int $id) => ($totals[$id] ?? WorkshopTotals::empty()) + [
+                'account' => $accounts[$id],
+                'real' => $real[$id] ?? $emptyReal,
+            ])
+            ->sortByDesc(fn (array $row) => $row['real']['kalan'])
             ->values();
+
+        $realTotal = $emptyReal;
+        foreach ($real as $row) {
+            foreach ($row as $key => $value) {
+                $realTotal[$key] += $value;
+            }
+        }
 
         $selected = isset($filters['cari']) ? Account::find($filters['cari']) : null;
 
         return view('ramat.index', [
             'customers' => $customers,
             'total' => WorkshopTotals::sum($totals),
+            'realTotal' => $realTotal,
             'selected' => $selected,
             // Ayar bazında ramat: müşteri seçiliyse sadece onun
             'byAyar' => WorkshopTotals::byAyar($selected?->id, $from, $to),

@@ -37,9 +37,9 @@
             <div class="mt-1 text-xs text-stone-500">{{ $rate($total['oran']) }} · {{ $f($total['giris_gram']) }} gr girişin</div>
         </div>
         <div class="card p-5">
-            <div class="text-sm font-medium text-stone-500">Ramattaki has</div>
-            <div class="mt-2 text-2xl font-semibold tabular-nums text-gold-800">{{ $f($total['ramat_has']) }} gr</div>
-            <div class="mt-1 text-xs text-stone-500">Kalan gram × giriş milyemi</div>
+            <div class="text-sm font-medium text-stone-500">Ramatta kalan has</div>
+            <div class="mt-2 text-2xl font-semibold tabular-nums text-gold-800">{{ $f($realTotal['kalan']) }} gr</div>
+            <div class="mt-1 text-xs text-stone-500">Giren gerçek has − çıkan gerçek has · satış ve has altın dahil</div>
         </div>
         <div class="card p-5">
             <div class="text-sm font-medium text-stone-500">Müşterilere has borcu</div>
@@ -91,7 +91,10 @@
                                 <span class="font-semibold text-amber-800">{{ $f($row['ramat_gram']) }}</span>
                                 <div class="text-xs text-stone-500">{{ $rate($row['oran']) }}</div>
                             </td>
-                            <td class="text-right font-medium tabular-nums text-gold-800">{{ $f($row['ramat_has']) }}</td>
+                            {{-- Ayarın gerçek milyemiyle (14 ayar → 0,585) --}}
+                            <td class="text-right font-medium tabular-nums text-gold-800">
+                                {{ $f($ayar ? Workshop::hasMilli($row['ramat_gram'], Workshop::realPurity($ayar.' ayar', null)) : $row['ramat_has']) }}
+                            </td>
                         </tr>
                     @empty
                         <tr>
@@ -118,7 +121,7 @@
                         <th class="text-right">Giren gr</th>
                         <th class="text-right">Çıkan gr</th>
                         <th class="text-right">Ramat gr</th>
-                        <th class="text-right">Ramat has</th>
+                        <th class="text-right" title="Giren gerçek has (atölye girişleri + teslim alınan has altın) − çıkan gerçek has (atölye + satış)">Ramatta kalan has</th>
                         <th class="text-right">Has borcu</th>
                     </tr>
                 </thead>
@@ -137,7 +140,14 @@
                                 <span class="font-semibold text-amber-800">{{ $f($row['ramat_gram']) }}</span>
                                 <div class="text-xs text-stone-500">{{ $rate($row['oran']) }}</div>
                             </td>
-                            <td class="text-right font-medium tabular-nums text-gold-800">{{ $f($row['ramat_has']) }}</td>
+                            @php $real = $row['real']; @endphp
+                            <td class="text-right tabular-nums whitespace-nowrap"
+                                title="Giriş {{ $f($real['giris']) }} + has altın {{ $f($real['has_alinan']) }} − verilen has {{ $f($real['has_verilen']) }} − atölye çıkışı {{ $f($real['cikis_atolye']) }} − satış {{ $f($real['cikis_satis']) }}">
+                                <span @class(['font-semibold', 'text-gold-800' => $real['kalan'] >= 0, 'text-red-700' => $real['kalan'] < 0])>{{ $f($real['kalan']) }}</span>
+                                @if ($real['has_alinan'] || $real['cikis_satis'])
+                                    <div class="text-xs text-stone-500">satış/has altın dahil</div>
+                                @endif
+                            </td>
                             <td class="text-right font-medium tabular-nums text-sky-800">{{ $f($row['giris_has'] - $row['cikis_has']) }}</td>
                         </tr>
                     @empty
@@ -154,7 +164,7 @@
                             <td class="px-4 py-2.5 text-right tabular-nums">{{ $f($total['giris_gram']) }}</td>
                             <td class="px-4 py-2.5 text-right tabular-nums">{{ $f($total['cikis_gram']) }}</td>
                             <td class="px-4 py-2.5 text-right tabular-nums text-amber-800">{{ $f($total['ramat_gram']) }}</td>
-                            <td class="px-4 py-2.5 text-right tabular-nums text-gold-800">{{ $f($total['ramat_has']) }}</td>
+                            <td class="px-4 py-2.5 text-right tabular-nums text-gold-800">{{ $f($realTotal['kalan']) }}</td>
                             <td class="px-4 py-2.5 text-right tabular-nums text-sky-800">{{ $f($total['giris_has'] - $total['cikis_has']) }}</td>
                         </tr>
                     </tfoot>

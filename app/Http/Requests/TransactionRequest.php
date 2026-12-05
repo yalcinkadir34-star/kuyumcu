@@ -37,6 +37,7 @@ class TransactionRequest extends FormRequest
             'amount' => ['required', $this->validAmount(...)],
             'document_no' => ['nullable', 'string', 'max:50'],
             'description' => ['nullable', 'string', 'max:255'],
+            'ramat' => ['nullable', 'boolean'],
         ];
     }
 
@@ -66,9 +67,13 @@ class TransactionRequest extends FormRequest
     /** Doğrulanmış veriler; tutar veritabanı biçimine çevrilmiş olarak. */
     public function transactionData(): array
     {
+        $isHas = Currency::find($this->input('currency_id'))?->code === 'HAS';
+
         return [
             ...$this->validated(),
             'amount' => Amount::parse($this->input('amount')),
+            // Ramat işareti sadece bir cariyle yapılan has altın hareketinde anlamlı
+            'ramat' => $isHas && $this->filled('account_id') && $this->boolean('ramat'),
         ];
     }
 }

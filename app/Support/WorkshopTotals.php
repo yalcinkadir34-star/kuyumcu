@@ -112,10 +112,91 @@ class WorkshopTotals
         return $result;
     }
 
+    /**
+     * Ramatta kalan gerçek has, müşteri bazında: atölyeye giren altının gerçek hası − çıkan ürünlerin gerçek hası.
+     * "Gerçek" = ayarın milyemiyle (14 ayar → 0,585), işçilik hariç; işçilik farkı ramata karışmaz.
+     *
+     *   + atölye girişleri (gram × ayar milyemi)
+     *   + müşteriden teslim alınan has altın (cari has hareketi, "Fiziksel has altın" işaretli)
+     *   − müşteriye verilen has altın (aynı işaretle)
+     *   − atölye çıkışları ve satış çıkışları (gram × ayar milyemi)
+     *
+     * Satış satırı ayarın milyeminden düşük milyemle çıktıysa (ör. 14 ayar 0,015) müşteriden sadece işçilik
+     * alınmıştır, altın müşterinindir: bu satır ramattan düşülmez.
+     *
+     * @param  array<int>|null  $accountIds  null = tüm müşteriler
+     * @return array<int, array{giris:int, has_alinan:int, has_verilen:int, cikis_atolye:int, cikis_satis:int, kalan:int}>
+     */
+    public static function realHas(?array $accountIds = null, ?string $from = null, ?string $to = null): array
+    {
+        $until = $to ? Carbon::parse($to)->addDay()->toDateString() : null;
+        $result = [];
+        $add = function (int $accountId, string $key, int $milli) use (&$result) {
+            $result[$accountId] ??= ['giris' => 0, 'has_alinan' => 0, 'has_verilen' => 0, 'cikis_atolye' => 0, 'cikis_satis' => 0, 'kalan' => 0];
+            $result[$accountId][$key] += $milli;
+        };
+
+        DB::table('work_orders')
+            ->when($accountIds !== null, fn ($q) => $q->whereIn('account_id', $accountIds))
+            ->when($from, fn ($q) => $q->where('received_at', '>=', $from))
+            ->when($until, fn ($q) => $q->where('received_at', '<', $until))
+            ->groupBy('account_id', 'product', 'purity')
+            ->selectRaw('account_id, product, purity, SUM(gross_in) as gram')
+            ->get()
+            ->each(fn ($row) => $add($row->account_id, 'giris',
+                Workshop::hasMilli(Amount::toMilli($row->gram), Workshop::realPurity($row->product, $row->purity))));
+
+        DB::table('work_order_deliveries as d')
+            ->join('work_order_delivery_lines as l', 'l.work_order_delivery_id', '=', 'd.id')
+            ->when($accountIds !== null, fn ($q) => $q->whereIn('d.account_id', $accountIds))
+            ->when($from, fn ($q) => $q->where('d.delivered_at', '>=', $from))
+            ->when($until, fn ($q) => $q->where('d.delivered_at', '<', $until))
+            ->groupBy('d.account_id', 'd.kind', 'l.product', 'l.purity_out')
+            ->selectRaw('d.account_id as account_id, d.kind as kind, l.product as product, l.purity_out as purity, SUM(l.gross_out) as gram')
+            ->get()
+            ->each(function ($row) use ($add) {
+                $real = Workshop::realPurity($row->product, $row->purity);
+                $isSale = $row->kind === 'satis';
+
+                // Satışta sadece işçilik alındıysa altın müşterinindir
+                if ($isSale && Workshop::purityToInt($row->purity) < Workshop::purityToInt($real)) {
+                    return;
+                }
+
+                $add($row->account_id, $isSale ? 'cikis_satis' : 'cikis_atolye', Workshop::hasMilli(Amount::toMilli($row->gram), $real));
+            });
+
+        // İşaretli has altın hareketleri: alacak yönü (-1) = müşteriden alındı, borç yönü (+1) = müşteriye verildi
+        DB::table('transactions as t')
+            ->join('currencies as c', 'c.id', '=', 't.currency_id')
+            ->where('c.code', 'HAS')
+            ->where('t.ramat', true)
+            ->whereNotNull('t.account_id')
+            ->when($accountIds !== null, fn ($q) => $q->whereIn('t.account_id', $accountIds))
+            ->when($from, fn ($q) => $q->where('t.date', '>=', $from))
+            ->when($until, fn ($q) => $q->where('t.date', '<', $until))
+            ->groupBy('t.account_id', 't.account_direction')
+            ->selectRaw('t.account_id as account_id, t.account_direction as direction, SUM(t.amount) as has')
+            ->get()
+            ->each(fn ($row) => $add($row->account_id, (int) $row->direction < 0 ? 'has_alinan' : 'has_verilen', Amount::toMilli($row->has)));
+
+        foreach ($result as &$row) {
+            $row['kalan'] = $row['giris'] + $row['has_alinan'] - $row['has_verilen'] - $row['cikis_atolye'] - $row['cikis_satis'];
+        }
+
+        return $result;
+    }
+
     /** Tek müşterinin toplamları (hareketi yoksa sıfırlar). */
     public static function forAccount(int $accountId): array
     {
-        return self::forAccounts([$accountId])[$accountId] ?? self::build(null, null);
+        return self::forAccounts([$accountId])[$accountId] ?? self::empty();
+    }
+
+    /** Hareketsiz müşteri için sıfır toplamlar. */
+    public static function empty(): array
+    {
+        return self::build(null, null);
     }
 
     /** Birden fazla müşterinin toplamlarını birleştirir (toplam satırı için). */

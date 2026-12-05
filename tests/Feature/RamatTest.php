@@ -113,6 +113,66 @@ class RamatTest extends TestCase
             ->assertDontSee('">8 ayar</td>', false); // diğer müşterinin 8 ayarı görünmez ("18 ayar" ayrı)
     }
 
+    public function test_ramatta_kalan_has_satis_ve_has_altin_dahil_gercek_milyemle(): void
+    {
+        $has = \App\Models\Currency::firstWhere('code', 'HAS');
+        $atolye = Account::factory()->create(['name' => 'Atölye Müşterisi']);
+        $satis = Account::factory()->create(['name' => 'Satış Müşterisi']);
+
+        // Atölye: 100 gr 14 ayar 0,595 ile girdi (gerçek 0,585 → 58,5 has), 80 gr 0,615 ile çıktı (gerçek 46,8 has)
+        $this->girisUrun($atolye, '14 ayar', '100', '0,595');
+        $this->cikisSatirlar($atolye, [['product' => '14 ayar', 'gross_out' => '80', 'purity_out' => '0,615']]);
+
+        // Satış müşterisi: 100 has altın verdi (işaretli), 20 has devir (işaretsiz, ramata girmez)
+        $hareket = fn (string $miktar, bool $ramat) => $this->actingAs($this->user)->post(route('transactions.store'), [
+            'type' => 'cari_alacak', 'account_id' => $satis->id, 'currency_id' => $has->id,
+            'amount' => $miktar, 'date' => '2026-10-01T09:00:00', 'ramat' => $ramat ? '1' : '0',
+        ])->assertSessionHasNoErrors();
+        $hareket('100', true);
+        $hareket('20', false);
+
+        // Satış: 150 gr 14 ayar 0,625 (gerçek 87,75 has) + 50 gr 14 ayar 0,015 (sadece işçilik, altın müşterinin → düşülmez)
+        $this->actingAs($this->user)->post(route('workshop-deliveries.store'), [
+            'account_id' => $satis->id, 'delivered_at' => '2026-10-02T10:00:00', 'kind' => 'satis',
+            'lines' => [
+                ['product' => '14 ayar', 'gross_out' => '150', 'purity_out' => '0,625'],
+                ['product' => 'döküm', 'gross_out' => '50', 'purity_out' => '0,015'],
+            ],
+        ])->assertSessionHasNoErrors();
+
+        $real = WorkshopTotals::realHas();
+        $this->assertSame(58_500, $real[$atolye->id]['giris']);
+        $this->assertSame(46_800, $real[$atolye->id]['cikis_atolye']);
+        $this->assertSame(11_700, $real[$atolye->id]['kalan']);           // 58,5 − 46,8
+        $this->assertSame(100_000, $real[$satis->id]['has_alinan']);      // devir sayılmaz
+        $this->assertSame(87_750, $real[$satis->id]['cikis_satis']);     // 0,015 satırı düşülmez
+        $this->assertSame(12_250, $real[$satis->id]['kalan']);            // 100 − 87,75
+
+        // Sayfada: satış müşterisi de listede, toplam kalan 11,7 + 12,25 = 23,95
+        $this->actingAs($this->user)->get(route('ramat.index'))
+            ->assertOk()
+            ->assertSeeInOrder(['Ramatta kalan has', '23,950 gr'])
+            ->assertSee('Satış Müşterisi')
+            ->assertSee('12,250')
+            ->assertSee('11,700');
+
+        // Ekstrede işaretli hareket görünür
+        $this->get(route('accounts.show', $satis))->assertSee('Has altın · ramat');
+    }
+
+    public function test_ramat_isareti_sadece_has_hareketinde_kalir(): void
+    {
+        $firma = Account::factory()->create();
+
+        $this->actingAs($this->user)->post(route('transactions.store'), [
+            'type' => 'cari_alacak', 'account_id' => $firma->id,
+            'currency_id' => \App\Models\Currency::firstWhere('code', 'TRY')->id,
+            'amount' => '1000', 'date' => '2026-10-01T09:00:00', 'ramat' => '1',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertFalse(\App\Models\Transaction::first()->ramat);
+    }
+
     private function girisUrun(Account $firma, string $urun, string $gram, string $milyem): void
     {
         $this->actingAs($this->user)->post(route('work-orders.store'), [

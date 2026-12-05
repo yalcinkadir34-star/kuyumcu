@@ -102,6 +102,19 @@ class Workshop
             ->first();
     }
 
+    /**
+     * Ürünün içindeki gerçek altının milyemi: ayarın milyemi (14 ayar → "0.5850"), işçilik hariç.
+     * Ayar bulunamazsa girilen milyem kullanılır.
+     */
+    public static function realPurity(?string $product, string|float|null $purity): string
+    {
+        $ayar = self::ayarOf($product, $purity);
+
+        return $ayar
+            ? self::parsePurity(config('kuyumcu.ayar_milyem')[$ayar])
+            : (string) $purity;
+    }
+
     /** Fire yüzdesi (ör. 20.0). Giriş sıfırsa 0. */
     public static function fireRate(int $fireMilli, int $grossInMilli): float
     {

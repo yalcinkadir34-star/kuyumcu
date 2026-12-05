@@ -77,6 +77,9 @@
                             @if ($row->document_no)
                                 <div class="text-xs text-stone-400">Belge: {{ $row->document_no }}</div>
                             @endif
+                            @if ($row->ramat)
+                                <span class="mt-0.5 inline-block rounded bg-gold-100 px-1.5 py-px text-[11px] font-semibold text-gold-800" title="Fiziksel has altın: ramatta kalan has hesabına girer">Has altın · ramat</span>
+                            @endif
                         </td>
                         <td class="text-right tabular-nums whitespace-nowrap">
                             @if ($row->effect_milli > 0) {{ Amount::formatMilli($row->effect_milli, $row->currency) }} @endif
