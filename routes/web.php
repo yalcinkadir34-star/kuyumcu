@@ -26,6 +26,7 @@ Route::middleware(['auto-login', 'auth', 'active'])->group(function () {
 
     Route::get('/ramat', [RamatController::class, 'index'])->name('ramat.index');
     Route::get('/raporlar/musteri', [ReportController::class, 'customer'])->name('reports.customer');
+    Route::get('/raporlar/musteri/pdf', [ReportController::class, 'customerPdf'])->name('reports.customer.pdf');
 
     // Atölye çıkışları: müşteriye, giriş fişinden bağımsız (resource rotalarından önce tanımlı olmalı)
     Route::prefix('atolye/cikislar')->name('workshop-deliveries.')->group(function () {

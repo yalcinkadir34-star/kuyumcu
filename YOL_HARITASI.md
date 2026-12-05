@@ -769,6 +769,18 @@ değil saat-dakika-saniye sırasına göre görmek istiyorum."
   - Bilançodaki "Atölyede" hâlâ eski hesapla (ramat gram × ortalama giriş milyemi)
 - Testler: 105 test, hepsi geçiyor
 
+### ✅ v0.15: Müşteri raporu PDF indir (05.12.2026)
+- **Kullanıcı isteği:** "Müşteri raporlarında Yazdır'a tıklayınca direkt makineden çıkıyor (istediğimiz bu), ama müşteriye göndermek için
+  rapor lazım oluyor, gönderemiyorum. Bir buton ekle, indirebileyim"
+- Müşteri raporunda **PDF İndir** butonu (Yazdır'ın yanında): aynı müşteri ve dönemle `GET /raporlar/musteri/pdf` → dosya iner
+  (ör. `aleyna-hesap-raporu-2026.pdf`), WhatsApp/e-posta ile gönderilebilir
+- Paket: **barryvdh/laravel-dompdf** (dompdf 3.1). Şablon: `reports/customer-pdf.blade.php` (dompdf Tailwind tanımadığı için sade CSS,
+  Türkçe için DejaVu Sans). İçerik ekrandaki raporla aynı (özet, aylık özet, hareket dökümü, imza alanları)
+  - Yazı tipi alt kümesi gömülür (`isFontSubsettingEnabled`): dosya 885 KB → 32–64 KB
+  - Veri hazırlama ortak: `ReportController::customerData()` (sayfa ve PDF)
+- ⚠️ `composer audit`: laravel/framework ve bazı symfony paketlerinde güvenlik uyarıları var (dompdf'le ilgisiz) → güncelleme ayrıca yapılmalı
+- Testler: 107 test, hepsi geçiyor
+
 ### 🧪 Deneme carileri
 - **`halit` (C00005, id 6)** ve **`kadir` (C00006, id 7)** kullanıcının **deneme** carileridir
 - **02.10.2026: ikisi de sıfırlandı** (kullanıcı: "deneme olarak halit ve kadir hesabını kullandık, bunları sıfırla").

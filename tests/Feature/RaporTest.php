@@ -83,6 +83,45 @@ class RaporTest extends TestCase
             ->assertSee('T00001');
     }
 
+    public function test_musteri_raporu_pdf_olarak_indirilir(): void
+    {
+        $order = $this->giris('50', '0,595', '2026-01-15T09:30:00');
+        $this->cikis($order, '25', '0,625', '2026-03-10T14:00:00');
+
+        $query = ['cari' => $this->firma->id, 'yil' => 2026];
+
+        // Raporda PDF İndir butonu, aynı dönemle
+        $this->actingAs($this->user)->get(route('reports.customer', $query))
+            ->assertSee('PDF İndir')
+            ->assertSee(e(route('reports.customer.pdf', $query)), false);
+
+        $response = $this->get(route('reports.customer.pdf', $query));
+        $response->assertOk()
+            ->assertHeader('content-type', 'application/pdf')
+            ->assertDownload('rapor-firmasi-hesap-raporu-2026.pdf');
+        $this->assertStringStartsWith('%PDF', $response->getContent());
+
+        // Müşteri seçilmeden PDF yok
+        $this->get(route('reports.customer.pdf'))->assertNotFound();
+    }
+
+    public function test_pdf_sablonu_rapor_bilgilerini_icerir(): void
+    {
+        $order = $this->giris('50', '0,595', '2026-01-15T09:30:00');
+        $this->cikis($order, '25', '0,625', '2026-03-10T14:00:00');
+
+        // PDF'in kaynağı olan HTML (dompdf'e giden): bakiye ve satırlar, Türkçe karakterlerle
+        $controller = app(\App\Http\Controllers\ReportController::class);
+        $data = (fn () => $this->customerData(request()->merge(['cari' => \App\Models\Account::first()->id, 'yil' => 2026])))->call($controller);
+        $html = view('reports.customer-pdf', $data)->render();
+
+        $this->assertStringContainsString('Müşteri Hesap Raporu', $html);
+        $this->assertStringContainsString('Rapor Firması', $html);
+        $this->assertStringContainsString('Atölye girişi · 14 ayar zincir', $html);
+        $this->assertStringContainsString('Alacağınız 14,125 gr', $html); // 29,75 − 15,625
+        $this->assertStringContainsString('DejaVu Sans', $html);
+    }
+
     public function test_ozel_tarih_araligi(): void
     {
         $this->giris('10', '0,585', '2026-01-10T10:00:00');

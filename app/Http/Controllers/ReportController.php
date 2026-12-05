@@ -9,8 +9,11 @@ use App\Models\WorkOrder;
 use App\Models\WorkOrderDeliveryLine;
 use App\Support\Amount;
 use App\Support\Ledger;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 /**
@@ -21,6 +24,32 @@ use Illuminate\View\View;
 class ReportController extends Controller
 {
     public function customer(Request $request): View
+    {
+        return view('reports.customer', $this->customerData($request));
+    }
+
+    /**
+     * Müşteri raporunu PDF olarak indirir (müşteriye WhatsApp/e-posta ile göndermek için).
+     * Ekrandaki raporla aynı veri; "Yazdır" fiş yazıcısına doğrudan gittiği için ayrı bir dosya gerekir.
+     */
+    public function customerPdf(Request $request): Response
+    {
+        $data = $this->customerData($request);
+        abort_unless($data['account'], 404);
+
+        $period = $data['custom']
+            ? $data['from']->format('d.m.Y').'-'.$data['to']->format('d.m.Y')
+            : (string) $data['year'];
+        $fileName = Str::slug($data['account']->name, '-', 'tr').'-hesap-raporu-'.$period.'.pdf';
+
+        return Pdf::loadView('reports.customer-pdf', $data)
+            ->setPaper('a4')
+            // Yazı tipinin sadece kullanılan harfleri gömülür: dosya küçük kalır (WhatsApp ile göndermek için)
+            ->setOption('isFontSubsettingEnabled', true)
+            ->download($fileName);
+    }
+
+    private function customerData(Request $request): array
     {
         $filters = $request->validate([
             'cari' => ['nullable', 'integer', 'exists:accounts,id'],
@@ -50,7 +79,7 @@ class ReportController extends Controller
         ];
 
         if (empty($filters['cari'])) {
-            return view('reports.customer', $data);
+            return $data;
         }
 
         $account = Account::findOrFail($filters['cari']);
@@ -65,7 +94,7 @@ class ReportController extends Controller
 
         $rows = $this->withWorkshopDetails($ledger['rows']);
 
-        return view('reports.customer', [
+        return [
             ...$data,
             'account' => $account,
             'has' => $has,
@@ -74,7 +103,7 @@ class ReportController extends Controller
             'closing' => $ledger['closing'][$has->id] ?? ($ledger['opening'][$has->id] ?? 0),
             'totals' => $this->totals($rows),
             'months' => $custom ? null : $this->monthly($rows, $year),
-        ]);
+        ];
     }
 
     /**
