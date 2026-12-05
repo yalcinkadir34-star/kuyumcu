@@ -849,6 +849,9 @@ değil saat-dakika-saniye sırasına göre görmek istiyorum."
   - Yedek: `storage/app/yedek/kuyumcu-2026-10-09-halit-sifirlama-oncesi.sql`
 - **09.10.2026 (2): `halit` yine sıfırlandı.** Girişler A00043, A00044, çıkış T00058 (2 satır) ve 4 hareket silindi; bakiye 0
   - Yedek: `storage/app/yedek/kuyumcu-2026-10-09-halit-sifirlama-oncesi-2.sql`
+- **05.12.2026: ALTINAY carisindeki TL hareketi silindi** (kullanıcı: "altınaydaki caride TL var, bunu sil"). Tek kayıt: id 833,
+  24.11.2026 13:49 cari alacak 0,55 TL (kasasız; 1 dk sonra aynı tutar has olarak girilmiş). ALTINAY'da artık sadece has (17,368 A)
+  - Yedek: `storage/app/yedek/kuyumcu-2026-12-05-altinay-tl-silme-oncesi.sql`
 - Tekrar "sil/sıfırla" denirse: önce yedek, sonra aynı yöntem (çıkışlar → girişler → kalan hareketler, model üzerinden)
 - Diğer cariler **gerçek veridir**, dokunulmaz
 
