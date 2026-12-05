@@ -819,6 +819,9 @@ değil saat-dakika-saniye sırasına göre görmek istiyorum."
 - Giriş işçiliği artık ortalama değil, müşterinin o ayarda **en çok gramla kullandığı** giriş işçiliği (MUSTAFA 14 ayar: 0,595 → 0,010).
   İade gibi tek tük farklı girişler oranı bozmaz. Verilen = ramatta kalan gram × bu işçilik; net = çıkış fazlası − giriş fazlası (değişmez), alınan = net + verilen
 - MUSTAFA: alınan **33,458** · verilen **3,832** (kullanıcının hesabıyla aynı) · net **29,626**
+- **Kullanıcı bilgisi (koçan):** dökümden gelen ürünler koçanla gelir; koçanlar kesilip müşteriye **girişteki milyemle** (ör. 0,595) geri verilir,
+  bunda kazanç yoktur. MUSTAFA'nın girişle aynı milyemle çıkışları (14 ayar 0,595, 18 ayar 0,760, 8 ayar 0,343; ~503 gr) bu koçanlardır, doğru.
+  Hesap bunlara 0 işçilik yazıyor (çıkış − giriş milyemi). Kullanıcının beklediği ~52 has, ayar milyemine göre brüt hesaptı (0,625 − 0,585); net 29,626 doğru
 - Test: kullanıcının örneğine iade senaryosu eklendi (71,24 gr 0,625 girip 0,625 çıkınca verilen 3,832 ve net aynı kalır)
 - Testler: 111 test, hepsi geçiyor
 
