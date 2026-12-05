@@ -75,6 +75,33 @@ class Workshop
             : -intdiv(-$product, self::PURITY_SCALE);
     }
 
+    /**
+     * Ürünün ayarı (8, 10, 14, 18, 22). Önce ürün adına bakılır ("14 AYAR bilezik", "18k");
+     * adda ayar yoksa milyeme en yakın ayar alınır (milyem işçilik içerdiği için ayarın biraz üstündedir).
+     * Tablo: config/kuyumcu.php → ayar_milyem
+     */
+    public static function ayarOf(?string $product, string|float|null $purity): ?int
+    {
+        $table = config('kuyumcu.ayar_milyem');
+        $keys = implode('|', array_keys($table));
+
+        if ($product && preg_match('/(?:^|\D)('.$keys.')\s*(?:ayar|ayr|k)(?![a-zçğıöşü])/iu', $product, $m)) {
+            return (int) $m[1];
+        }
+
+        $scaled = self::purityToInt(is_float($purity) ? sprintf('%.4F', $purity) : $purity);
+
+        if ($scaled <= 0) {
+            return null;
+        }
+
+        return collect($table)
+            ->map(fn (string $milyem) => abs(self::purityToInt(str_replace(',', '.', $milyem)) - $scaled))
+            ->sort()
+            ->keys()
+            ->first();
+    }
+
     /** Fire yüzdesi (ör. 20.0). Giriş sıfırsa 0. */
     public static function fireRate(int $fireMilli, int $grossInMilli): float
     {

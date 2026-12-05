@@ -59,6 +59,50 @@
         </div>
     </div>
 
+    {{-- Ayar bazında: farklı ayarların gramı birbirine eklenmez, her ayarın ramatı ayrı --}}
+    <div class="card mt-6 overflow-hidden">
+        <div class="card-header">
+            <h3 class="font-semibold text-stone-900">
+                Ayar bazında ramat
+                @if ($selected)
+                    <span class="font-normal text-stone-500">· {{ $selected->name }}</span>
+                @endif
+            </h3>
+            <span class="text-xs text-stone-500">Ayar ürün adından okunur (ör. "14 AYAR")</span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Ayar</th>
+                        <th class="text-right">Giren gr</th>
+                        <th class="text-right">Çıkan gr</th>
+                        <th class="text-right">Ramat gr</th>
+                        <th class="text-right">Ramat has</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($byAyar as $ayar => $row)
+                        <tr>
+                            <td class="font-semibold text-stone-900">{{ $ayar ? $ayar.' ayar' : 'Ayarı belirsiz' }}</td>
+                            <td class="text-right tabular-nums">{{ $f($row['giris_gram']) }}</td>
+                            <td class="text-right tabular-nums">{{ $f($row['cikis_gram']) }}</td>
+                            <td class="text-right tabular-nums whitespace-nowrap">
+                                <span class="font-semibold text-amber-800">{{ $f($row['ramat_gram']) }}</span>
+                                <div class="text-xs text-stone-500">{{ $rate($row['oran']) }}</div>
+                            </td>
+                            <td class="text-right font-medium tabular-nums text-gold-800">{{ $f($row['ramat_has']) }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="5" class="py-10 text-center text-stone-500">Bu aralıkta atölye girişi yok.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
     {{-- Müşteri bazlı --}}
     <div class="card mt-6 overflow-hidden">
         <div class="card-header">

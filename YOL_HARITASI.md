@@ -725,6 +725,18 @@ değil saat-dakika-saniye sırasına göre görmek istiyorum."
 - Tarayıcıda denendi (kayıt atmadan): LUCİS 130,163 alacaklı → 10 gr × 0,585 çıkışta 124,313, girişte 136,013 ✓
 - Testler: 100 test, hepsi geçiyor
 
+### ✅ v0.13: Ramat hesabında ayar bazında tablo (05.12.2026)
+- **Kullanıcı sorusu:** "Ramat hesabında altın ayarını neden göremiyorum?" → Ramat sayfası 8/14/18 ayarın gramlarını tek kalemde topluyordu
+- Ramat sayfasına **"Ayar bazında ramat"** tablosu: her ayar için giren gr, çıkan gr, ramat gr (%), ramat has
+  - Müşteri seçiliyse sadece o müşterinin ayarları; tarih aralığı filtresi de uygulanır
+  - Ayar **ürün adından** okunur ("14 AYAR", "18 ayar yüzük", "22k"); adda ayar yoksa **milyeme en yakın ayar**
+    (`Workshop::ayarOf`, tablo `config/kuyumcu.php` → `ayar_milyem`). Bulunamazsa "Ayarı belirsiz"
+  - Hesap: `WorkshopTotals::byAyar()`; satış çıkışları yine hariç. Ramat has = ayarın ramat gramı × o ayarın ortalama giriş milyemi
+- Gerçek veriyle kontrol: 8 + 14 + 18 ayar toplamı genel toplamla aynı (giriş 8.927,960 gr, ramat 1.437,520 gr)
+- ⚠️ Fark edilen olası yazım hatası (dokunulmadı, kullanıcıya soruldu): **MİNAS T00165** (24.10.2026) 14 ayar 3,41 gr, milyem **0,0615**
+  (muhtemelen 0,615) → has 0,209 yazılmış, doğrusu 2,097 olurdu
+- Testler: 102 test, hepsi geçiyor
+
 ### 🧪 Deneme carileri
 - **`halit` (C00005, id 6)** ve **`kadir` (C00006, id 7)** kullanıcının **deneme** carileridir
 - **02.10.2026: ikisi de sıfırlandı** (kullanıcı: "deneme olarak halit ve kadir hesabını kullandık, bunları sıfırla").

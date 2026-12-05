@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\Account;
 use App\Models\User;
 use App\Models\WorkOrder;
+use App\Support\Workshop;
+use App\Support\WorkshopTotals;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -63,6 +65,73 @@ class RamatTest extends TestCase
                 '14,625',   // ramat has: 25 × 0,585
                 '13,625',   // has borcu: 29,25 − 15,625
             ]);
+    }
+
+    public function test_ayar_urun_adindan_yoksa_milyemden_bulunur(): void
+    {
+        $this->assertSame(14, Workshop::ayarOf('14 AYAR', '0.5850'));
+        $this->assertSame(18, Workshop::ayarOf('18 ayar yüzük', '0.7900'));
+        $this->assertSame(8, Workshop::ayarOf('bilezik 8ayar', '0.3830'));
+        $this->assertSame(22, Workshop::ayarOf('22k', '0.9160'));
+        // Adda ayar yoksa milyeme en yakın ayar (işçilikli milyem ayarın biraz üstünde)
+        $this->assertSame(14, Workshop::ayarOf(null, '0.6150'));
+        $this->assertSame(18, Workshop::ayarOf('yüzük', '0.7750'));
+        $this->assertSame(8, Workshop::ayarOf('', '0.3630'));
+        $this->assertNull(Workshop::ayarOf(null, null));
+    }
+
+    public function test_ayar_bazinda_ramat(): void
+    {
+        $firma = Account::factory()->create(['name' => 'Örnek Döküm']);
+        $diger = Account::factory()->create(['name' => 'Diğer Firma']);
+
+        // 14 ayar: 100 gr girdi, 60 gr çıktı → 40 gr ramat · 18 ayar: 50 gr girdi, 20 gr çıktı → 30 gr ramat
+        $this->giris($firma, '100', '0,585');
+        $this->girisUrun($firma, '18 AYAR', '50', '0,750');
+        $this->cikisSatirlar($firma, [
+            ['product' => '14 ayar', 'gross_out' => '60', 'purity_out' => '0,615'],
+            ['product' => '18 ayar', 'gross_out' => '20', 'purity_out' => '0,790'],
+        ]);
+        // Başka müşteri: 8 ayar 10 gr (ürün adında ayar yok, milyemden bulunur)
+        $this->girisUrun($diger, 'küpe', '10', '0,343');
+
+        $ayarlar = WorkshopTotals::byAyar();
+        $this->assertSame([8, 14, 18], array_keys($ayarlar));
+        $this->assertSame(40_000, $ayarlar[14]['ramat_gram']);
+        $this->assertSame(23_400, $ayarlar[14]['ramat_has']); // 40 × 0,585
+        $this->assertSame(30_000, $ayarlar[18]['ramat_gram']);
+        $this->assertSame(22_500, $ayarlar[18]['ramat_has']); // 30 × 0,750
+        $this->assertSame(10_000, $ayarlar[8]['ramat_gram']);
+
+        // Sayfada ayar tablosu; müşteri seçilince sadece onun ayarları
+        $this->actingAs($this->user)->get(route('ramat.index'))
+            ->assertOk()
+            ->assertSeeInOrder(['Ayar bazında ramat', '8 ayar', '14 ayar', '100,000', '60,000', '40,000', '23,400', '18 ayar', '50,000', '20,000', '30,000', '22,500', 'Müşteri bazında ramat']);
+
+        $this->get(route('ramat.index', ['cari' => $firma->id]))
+            ->assertSeeInOrder(['Ayar bazında ramat', 'Örnek Döküm', '14 ayar', '18 ayar', 'Müşteri bazında ramat'])
+            ->assertDontSee('">8 ayar</td>', false); // diğer müşterinin 8 ayarı görünmez ("18 ayar" ayrı)
+    }
+
+    private function girisUrun(Account $firma, string $urun, string $gram, string $milyem): void
+    {
+        $this->actingAs($this->user)->post(route('work-orders.store'), [
+            'account_id' => $firma->id,
+            'product' => $urun,
+            'received_at' => '2026-10-01T11:00:00',
+            'gross_in' => $gram,
+            'purity' => $milyem,
+        ])->assertSessionHasNoErrors();
+    }
+
+    private function cikisSatirlar(Account $firma, array $lines): void
+    {
+        $this->actingAs($this->user)->post(route('workshop-deliveries.store'), [
+            'account_id' => $firma->id,
+            'delivered_at' => '2026-10-02T10:00:00',
+            'lines' => $lines,
+            'kind' => 'atolye',
+        ])->assertSessionHasNoErrors();
     }
 
     public function test_toplam_ve_musteri_detayi(): void

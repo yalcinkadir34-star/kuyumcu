@@ -44,6 +44,8 @@ class RamatController extends Controller
             'customers' => $customers,
             'total' => WorkshopTotals::sum($totals),
             'selected' => $selected,
+            // Ayar bazında ramat: müşteri seçiliyse sadece onun
+            'byAyar' => WorkshopTotals::byAyar($selected?->id, $from, $to),
             'movements' => $selected ? $this->movements($selected, $from, $to) : collect(),
         ]);
     }
