@@ -113,7 +113,7 @@
                             <th>Ayar</th>
                             <th class="text-right">Giren gr</th>
                             <th class="text-right">Çıkan gr</th>
-                            <th class="text-right" title="Girişte ayarın üstünde yazılan milyem, ortalama (ör. 0,595 − 0,585 = 0,010)">Giriş işçiliği</th>
+                            <th class="text-right" title="Girişte ayarın üstünde yazılan milyem, en çok kullanılan (ör. 0,595 − 0,585 = 0,010); iadeler sayılmaz">Giriş işçiliği</th>
                             <th class="text-right">Alınan işçilik</th>
                             <th class="text-right" title="Alınan işçilik ÷ çıkan gram">Ort. alınan milyem</th>
                             <th class="text-right" title="(Giren − çıkan gram) × giriş işçiliği">Verilen işçilik</th>
@@ -144,7 +144,7 @@
     <p class="mt-4 text-xs text-stone-500">
         Milyem = ayarın milyemi + işçilik (14 ayar: 0,585 + 0,040 = 0,625). Alınan işçilik: çıkan gram × (çıkış milyemi − giriş milyemi),
         ör. 0,595 ile girip 0,625 ile çıkan üründe 0,030. Verilen işçilik: ramatta kalan gram (giren − çıkan) × girişte ayarın üstünde yazılan milyem (0,595 → 0,010).
-        Giriş milyemi müşterinin o ayardaki girişlerinin ortalamasıdır. Satışta sadece işçilik alındıysa (ör. 0,015) milyemin tamamı işçiliktir.
+        Giriş işçiliği, müşterinin o ayarda en çok kullandığı giriş milyemidir (iade gibi farklı girişler oranı bozmaz). Satışta sadece işçilik alındıysa (ör. 0,015) milyemin tamamı işçiliktir.
         Ayar ürün adından okunur (ör. "14 AYAR").
     </p>
 @endsection

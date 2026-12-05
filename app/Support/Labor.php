@@ -15,7 +15,8 @@ use Illuminate\Support\Facades\DB;
  *   Verilen işçilik = (giren gram − çıkan gram) × girişte verilen işçilik  ramatta kalan 383,28 gr × 0,010 = 3,832
  *   Net             = alınan − verilen
  *
- * Giriş milyemi: müşterinin o ayardaki girişlerinin ortalaması. Girişi olmayan ayarda (ve satışta) ayarın kendi milyemi.
+ * Giriş işçiliği: müşterinin o ayarda en çok gramla kullandığı giriş işçiliği (iadeler oranı bozmasın diye ortalama değil).
+ * Net = toplam çıkış fazlası − toplam giriş fazlası (ayarın gerçek milyemine göre); iade girişi ile çıkışı birbirini sıfırlar.
  * Satışta milyem ayarın altındaysa (ör. 14 ayar 0,015) altın müşterinindir, milyemin tamamı işçiliktir.
  * Değerler "binde bir" birimli tam sayılardır (bkz. Amount). Ayar: Workshop::ayarOf (bulunamazsa 0).
  */
@@ -28,7 +29,8 @@ class Labor
 
         // 1) Ham toplamlar, müşteri × ayar: işçilikler ayarın gerçek milyemine göre
         $raw = [];
-        $bucket = fn () => ['giris_gram' => 0, 'giris_fazla' => 0, 'atolye_gram' => 0, 'satis_gram' => 0, 'cikis_fazla' => 0];
+        // giris_isciligi: giriş işçiliği milyemi (on binde bir; 0,595 − 0,585 → 100) => o işçilikle giren gram
+        $bucket = fn () => ['giris_gram' => 0, 'giris_fazla' => 0, 'giris_isciligi' => [], 'atolye_gram' => 0, 'satis_gram' => 0, 'cikis_fazla' => 0];
 
         DB::table('work_orders')
             ->when($from, fn ($q) => $q->where('received_at', '>=', $from))
@@ -45,6 +47,9 @@ class Labor
                 $raw[$row->account_id][$ayar]['giris_gram'] += $gram;
                 // Girişte ayarın üstünde müşteriye yazılan has (0,595 − 0,585)
                 $raw[$row->account_id][$ayar]['giris_fazla'] += Workshop::hasMilli($gram, $row->purity) - Workshop::hasMilli($gram, $real);
+
+                $laborMilyem = Workshop::purityToInt($row->purity) - Workshop::purityToInt($real);
+                $raw[$row->account_id][$ayar]['giris_isciligi'][$laborMilyem] = ($raw[$row->account_id][$ayar]['giris_isciligi'][$laborMilyem] ?? 0) + $gram;
             });
 
         DB::table('work_order_deliveries as d')
@@ -77,20 +82,26 @@ class Labor
             $result[$accountId] = self::empty() + ['ayarlar' => []];
 
             foreach ($ayarlar as $ayar => $r) {
-                // Verilen = ramatta kalan gram × ortalama giriş işçiliği (küsurat atılır); kalanı çıkışta geri alınmış pay
+                // Normal giriş işçiliği: o ayarda en çok gramla kullanılan giriş işçiliği (MUSTAFA 14 ayar: 0,595 → 0,010).
+                // İade gibi tek tük farklı girişler (ör. işçiliği beğenilmeyip 0,625 ile girip geri çıkan A00293) oranı bozmaz
+                arsort($r['giris_isciligi']);
+                $normalLabor = max(0, (int) array_key_first($r['giris_isciligi']));
+
+                // Verilen = ramatta kalan gram × normal giriş işçiliği (küsurat atılır). Net = toplam çıkış fazlası −
+                // toplam giriş fazlası; değişmez, alınan = net + verilen
                 $ramatGram = max(0, $r['giris_gram'] - $r['atolye_gram']);
-                $given = $r['giris_gram'] > 0 ? intdiv($ramatGram * $r['giris_fazla'], $r['giris_gram']) : 0;
-                $share = $r['giris_fazla'] - $given;
+                $given = intdiv($ramatGram * $normalLabor, Workshop::PURITY_SCALE);
+                $net = $r['cikis_fazla'] - $r['giris_fazla'];
 
                 $row = [
                     'giris_gram' => $r['giris_gram'],
                     'giris_iscilik' => $given,
                     'cikis_gram' => $r['atolye_gram'] + $r['satis_gram'],
-                    'cikis_iscilik' => $r['cikis_fazla'] - $share,
-                    // Ortalama giriş işçiliği milyemi (on binde bir; 0,010 → 100)
-                    'giris_milyem' => $r['giris_gram'] > 0 ? intdiv($r['giris_fazla'] * Workshop::PURITY_SCALE, $r['giris_gram']) : 0,
+                    'cikis_iscilik' => $net + $given,
+                    'net' => $net,
+                    // Normal giriş işçiliği milyemi (on binde bir; 0,010 → 100)
+                    'giris_milyem' => $normalLabor,
                 ];
-                $row['net'] = $row['cikis_iscilik'] - $row['giris_iscilik'];
 
                 $result[$accountId]['ayarlar'][$ayar] = $row;
 

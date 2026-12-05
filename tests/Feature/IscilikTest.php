@@ -95,6 +95,16 @@ class IscilikTest extends TestCase
         $this->assertSame(3_832, $labor['giris_iscilik']);            // 383,28 × 0,010
         $this->assertSame(48_999, $labor['cikis_iscilik']);           // 1633,33 × 0,030
         $this->assertSame(48_999 - 3_832, $labor['net']);
+
+        // İade (A00293 örneği): işçiliği beğenilmedi, 71,24 gr 0,625 ile girdi ve 0,625 ile geri çıktı.
+        // Normal giriş işçiliği 0,010 kalır; verilen, alınan ve net değişmez
+        $this->giris($mustafa, '14 ayar', '71,24', '0,625');
+        $this->cikis($mustafa, [['product' => '14 ayar', 'gross_out' => '71,24', 'purity_out' => '0,625']]);
+
+        $labor = Labor::forAccounts()[$mustafa->id];
+        $this->assertSame(100, $labor['ayarlar'][14]['giris_milyem']);
+        $this->assertSame(3_832, $labor['giris_iscilik']);
+        $this->assertSame(48_999 - 3_832, $labor['net']);
     }
 
     public function test_tarih_araligi_ve_menu(): void

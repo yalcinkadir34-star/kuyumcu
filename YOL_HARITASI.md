@@ -814,6 +814,14 @@ değil saat-dakika-saniye sırasına göre görmek istiyorum."
   (73,16 gr), A00049/A00212 0,585 ile girilmiş → 14 ayar ortalama giriş işçiliği 0,0115 (düz 0,010 ile 3,833 çıkıyor). Kullanıcıya soruldu
 - Testler: 111 test, hepsi geçiyor (kullanıcının örneği test olarak eklendi: 2016,61 / 1633,33 → verilen 3,832)
 
+### ✅ v0.16.3: İşçilikte iade girişleri oranı bozmaz (05.12.2026)
+- **Kullanıcı bilgisi:** "A00293 doğru: müşteri işçiliği beğenmedi, 0,625 ile girdik ve geri çıktık" (iade)
+- Giriş işçiliği artık ortalama değil, müşterinin o ayarda **en çok gramla kullandığı** giriş işçiliği (MUSTAFA 14 ayar: 0,595 → 0,010).
+  İade gibi tek tük farklı girişler oranı bozmaz. Verilen = ramatta kalan gram × bu işçilik; net = çıkış fazlası − giriş fazlası (değişmez), alınan = net + verilen
+- MUSTAFA: alınan **33,458** · verilen **3,832** (kullanıcının hesabıyla aynı) · net **29,626**
+- Test: kullanıcının örneğine iade senaryosu eklendi (71,24 gr 0,625 girip 0,625 çıkınca verilen 3,832 ve net aynı kalır)
+- Testler: 111 test, hepsi geçiyor
+
 ### 🧪 Deneme carileri
 - **`halit` (C00005, id 6)** ve **`kadir` (C00006, id 7)** kullanıcının **deneme** carileridir
 - **02.10.2026: ikisi de sıfırlandı** (kullanıcı: "deneme olarak halit ve kadir hesabını kullandık, bunları sıfırla").
