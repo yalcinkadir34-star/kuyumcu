@@ -781,6 +781,17 @@ değil saat-dakika-saniye sırasına göre görmek istiyorum."
 - ⚠️ `composer audit`: laravel/framework ve bazı symfony paketlerinde güvenlik uyarıları var (dompdf'le ilgisiz) → güncelleme ayrıca yapılmalı
 - Testler: 107 test, hepsi geçiyor
 
+### ✅ v0.16: İşçilik sayfası, müşteri bazında işçilik kazancı (05.12.2026)
+- **Kullanıcı isteği:** "Bütün yapılan işlemlerden kazanılan işçiliği müşteri müşteri görmek istiyorum; yan menüye ekle"
+- Yan menüde **İşçilik** (Atölye'nin altında), `GET /iscilik` (`LaborController`, hesap `App\Support\Labor`)
+  - **Alınan işçilik** (çıkış): gram × (çıkış milyemi − ayar milyemi). Satışta milyem ayarın altındaysa (ALTINAY 0,015) altın müşterinin, milyemin tamamı işçilik
+  - **Verilen işçilik** (giriş): gram × (giriş milyemi − ayar milyemi), ör. 0,595 ile alınan 14 ayar → 0,010
+  - **Net** = alınan − verilen. Müşteriler nete göre sıralı; tıklayınca ayar ayar döküm (ortalama işçilik milyemiyle); tarih aralığı filtresi
+- İlk sonuç (tüm zamanlar, 05.12.2026): net **192,248 has** (alınan 214,159 − verilen 21,911).
+  MİNAS 91,581 · LUCİS 51,620 · MUSTAFA 29,626 · ALTINAY 16,656 · ALEYNA 2,765
+  - MİNAS'ta T00165 yazım hatası (0,0615) işçiliği yaklaşık −1,8 has etkiliyor (kullanıcıya bildirildi)
+- Testler: 109 test, hepsi geçiyor
+
 ### 🧪 Deneme carileri
 - **`halit` (C00005, id 6)** ve **`kadir` (C00006, id 7)** kullanıcının **deneme** carileridir
 - **02.10.2026: ikisi de sıfırlandı** (kullanıcı: "deneme olarak halit ve kadir hesabını kullandık, bunları sıfırla").

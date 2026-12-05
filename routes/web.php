@@ -4,6 +4,7 @@ use App\Http\Controllers\AccountController;
 use App\Http\Controllers\BackupController;
 use App\Http\Controllers\CashRegisterController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\LaborController;
 use App\Http\Controllers\RamatController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\TransactionController;
@@ -25,6 +26,7 @@ Route::middleware(['auto-login', 'auth', 'active'])->group(function () {
         ->parameters(['kasalar' => 'cashRegister']);
 
     Route::get('/ramat', [RamatController::class, 'index'])->name('ramat.index');
+    Route::get('/iscilik', [LaborController::class, 'index'])->name('labor.index');
     Route::get('/raporlar/musteri', [ReportController::class, 'customer'])->name('reports.customer');
     Route::get('/raporlar/musteri/pdf', [ReportController::class, 'customerPdf'])->name('reports.customer.pdf');
 
