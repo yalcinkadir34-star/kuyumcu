@@ -756,6 +756,19 @@ değil saat-dakika-saniye sırasına göre görmek istiyorum."
 - Bilançodaki "Atölyede" sütunu eski hesapla (ramat gram × ortalama giriş milyemi) duruyor, değiştirilmedi
 - Testler: 104 test, hepsi geçiyor
 
+### ✅ v0.14: Atölye girişler/çıkışlar müşteri isimleriyle açılır (05.12.2026)
+- **Kullanıcı isteği:** "Atölye girişlerinde müşterilere yapılan işlemler karışık görünüyor. Giriş ve çıkışlarda sadece isimler olsun,
+  üzerine tıkladığımda yapılan işlemleri göreyim"
+- **Girişler** ve **Çıkışlar** sekmeleri önce sadece **müşteri isimlerini** kart olarak listeler (ada göre; altında işlem sayısı ve son tarih)
+  - İsme tıklayınca `?cari=ID` ile o müşterinin işlemleri açılır; üstte "← Tüm müşteriler" ve müşteri adı
+  - Arama kutusuna yazılınca (fiş no, ürün, müşteri) doğrudan işlem listesi gelir; tarih filtresi isim listesine de uygulanır
+  - Eski "Tüm müşteriler" açılır listesi kaldırıldı
+  - Ortak: `App\Support\WorkshopCustomers::list()`, `work-orders/_customers`, `work-orders/_filters`
+- Çıkış kaydı/silme ve giriş silme sonrası o müşterinin listesine dönülür
+- Atölye üstündeki "Ramattaki has" kartı → **Ramatta kalan has** (Ramat sayfasıyla aynı hesap, `realHas`)
+  - Bilançodaki "Atölyede" hâlâ eski hesapla (ramat gram × ortalama giriş milyemi)
+- Testler: 105 test, hepsi geçiyor
+
 ### 🧪 Deneme carileri
 - **`halit` (C00005, id 6)** ve **`kadir` (C00006, id 7)** kullanıcının **deneme** carileridir
 - **02.10.2026: ikisi de sıfırlandı** (kullanıcı: "deneme olarak halit ve kadir hesabını kullandık, bunları sıfırla").

@@ -9,19 +9,11 @@
 
     @include('work-orders._header', ['active' => 'giris'])
 
-    <form method="GET" class="mt-4 mb-4 flex flex-wrap items-center justify-end gap-2">
-        <input name="q" value="{{ request('q') }}" class="input w-48 py-1.5" placeholder="Fiş no, ürün, müşteri…" aria-label="Ara">
-        <select name="cari" class="input w-auto py-1.5" aria-label="Müşteri">
-            <option value="">Tüm müşteriler</option>
-            @foreach ($accounts as $account)
-                <option value="{{ $account->id }}" @selected((int) request('cari') === $account->id)>{{ $account->name }}</option>
-            @endforeach
-        </select>
-        <input type="date" name="baslangic" value="{{ request('baslangic') }}" class="input w-auto py-1.5" aria-label="Başlangıç">
-        <input type="date" name="bitis" value="{{ request('bitis') }}" class="input w-auto py-1.5" aria-label="Bitiş">
-        <button class="btn btn-secondary py-1.5">Filtrele</button>
-    </form>
+    @include('work-orders._filters', ['route' => 'work-orders.index', 'selected' => $selected ?? null, 'placeholder' => 'Fiş no, ürün, müşteri…'])
 
+    @isset($customers)
+        @include('work-orders._customers', ['route' => 'work-orders.index', 'label' => 'giriş'])
+    @else
     <div class="card overflow-hidden">
         <div class="overflow-x-auto">
             <table class="table">
@@ -82,4 +74,5 @@
     </div>
 
     <div class="mt-4">{{ $orders->links() }}</div>
+    @endisset
 @endsection

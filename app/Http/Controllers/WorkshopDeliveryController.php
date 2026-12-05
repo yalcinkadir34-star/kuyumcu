@@ -10,6 +10,7 @@ use App\Models\WorkOrderDeliveryLine;
 use App\Support\Amount;
 use App\Support\Balances;
 use App\Support\Workshop;
+use App\Support\WorkshopCustomers;
 use App\Support\WorkshopTotals;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,6 +32,14 @@ class WorkshopDeliveryController extends Controller
             'bitis' => ['nullable', 'date'],
         ]);
 
+        // Müşteri seçilmediyse (ve arama yoksa) sadece isimler listelenir; isme tıklayınca işlemleri açılır
+        if (empty($filters['cari']) && empty($filters['q'])) {
+            return view('workshop-deliveries.index', [
+                'customers' => WorkshopCustomers::list('work_order_deliveries', 'delivered_at', $filters['baslangic'] ?? null, $filters['bitis'] ?? null),
+                'summary' => WorkOrderController::summary(),
+            ]);
+        }
+
         $deliveries = WorkOrderDelivery::query()
             ->with(['account', 'lines'])
             ->when($filters['cari'] ?? null, fn ($q, $id) => $q->where('account_id', $id))
@@ -48,7 +57,7 @@ class WorkshopDeliveryController extends Controller
 
         return view('workshop-deliveries.index', [
             'deliveries' => $deliveries,
-            'accounts' => Account::query()->whereHas('workshopDeliveries')->orderBy('name')->get(['id', 'name']),
+            'selected' => ($filters['cari'] ?? null) ? Account::find($filters['cari']) : null,
             'summary' => WorkOrderController::summary(),
         ]);
     }
@@ -108,7 +117,8 @@ class WorkshopDeliveryController extends Controller
             .Amount::formatMilli($delivery->hasOutMilli(), $gr).' has müşterinin carisine borç yazıldı.'
             .($delivery->isSale() ? ' (Satış: ramatı etkilemez.)' : ' Müşterinin atölyede kalanı: '.Amount::formatMilli($kalan, $gr).'.');
 
-        return redirect()->route('workshop-deliveries.index')
+        // Kayıttan sonra müşterinin çıkışları açılır
+        return redirect()->route('workshop-deliveries.index', ['cari' => $delivery->account_id])
             ->with('success', $message)
             ->with('receipt_delivery_id', $delivery->id)
             ->with('ses', 'cikis')
@@ -121,7 +131,7 @@ class WorkshopDeliveryController extends Controller
 
         $delivery->delete();
 
-        return redirect()->route('workshop-deliveries.index')
+        return redirect()->route('workshop-deliveries.index', ['cari' => $delivery->account_id])
             ->with('success', "{$delivery->number} çıkışı silindi, cari kaydı geri alındı.");
     }
 

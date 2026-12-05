@@ -9,6 +9,7 @@ use App\Models\WorkOrder;
 use App\Support\Amount;
 use App\Support\Balances;
 use App\Support\Workshop;
+use App\Support\WorkshopCustomers;
 use App\Support\WorkshopTotals;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,6 +28,14 @@ class WorkOrderController extends Controller
             'bitis' => ['nullable', 'date'],
         ]);
 
+        // Müşteri seçilmediyse (ve arama yoksa) sadece isimler listelenir; isme tıklayınca işlemleri açılır
+        if (empty($filters['cari']) && empty($filters['q'])) {
+            return view('work-orders.index', [
+                'customers' => WorkshopCustomers::list('work_orders', 'received_at', $filters['baslangic'] ?? null, $filters['bitis'] ?? null),
+                'summary' => self::summary(),
+            ]);
+        }
+
         $orders = WorkOrder::query()
             ->with('account')
             ->when($filters['cari'] ?? null, fn ($q, $id) => $q->where('account_id', $id))
@@ -44,7 +53,7 @@ class WorkOrderController extends Controller
 
         return view('work-orders.index', [
             'orders' => $orders,
-            'accounts' => Account::query()->whereHas('workOrders')->orderBy('name')->get(['id', 'name']),
+            'selected' => ($filters['cari'] ?? null) ? Account::find($filters['cari']) : null,
             'summary' => self::summary(),
         ]);
     }
@@ -116,7 +125,7 @@ class WorkOrderController extends Controller
 
         $workOrder->delete();
 
-        return redirect()->route('work-orders.index')->with('success', "{$workOrder->number} silindi.");
+        return redirect()->route('work-orders.index', ['cari' => $workOrder->account_id])->with('success', "{$workOrder->number} silindi.");
     }
 
     /**
@@ -169,7 +178,8 @@ class WorkOrderController extends Controller
 
         return [
             'ramat_gram' => $total['ramat_gram'],
-            'ramat_has' => $total['ramat_has'],
+            // Ramatta kalan gerçek has (satış ve has altın dahil, ayar milyemiyle), Ramat sayfasıyla aynı
+            'ramat_has' => array_sum(array_column(WorkshopTotals::realHas(), 'kalan')),
             'ramat_orani' => $total['oran'],
             'ay_giris_adet' => $month['giris_adet'],
             'ay_giris_gram' => $month['giris_gram'],

@@ -221,7 +221,7 @@ class AtolyeTest extends TestCase
         $this->cikis(['kind' => 'satis', 'gross_out' => '60'])->assertSessionHasNoErrors();
 
         $this->assertSame(50_000, WorkshopTotals::forAccount($this->firma->id)['ramat_gram']);
-        $this->actingAs($this->user)->get(route('workshop-deliveries.index'))->assertSee('Satış');
+        $this->actingAs($this->user)->get(route('workshop-deliveries.index', ['cari' => $this->firma->id]))->assertSee('Satış');
     }
 
     public function test_tek_cikista_birden_fazla_satir_farkli_milyemle(): void
@@ -350,7 +350,7 @@ class AtolyeTest extends TestCase
         $this->cikis(['gross_out' => '90']);
 
         // 150 − 50 = 100 ≥ 90 çıkış → silinebilir
-        $this->actingAs($this->user)->delete(route('work-orders.destroy', $fazla))->assertRedirect(route('work-orders.index'));
+        $this->actingAs($this->user)->delete(route('work-orders.destroy', $fazla))->assertRedirect(route('work-orders.index', ['cari' => $this->firma->id]));
 
         $this->assertModelMissing($fazla);
         $this->assertSame(10_000, WorkshopTotals::forAccount($this->firma->id)['ramat_gram']);
@@ -392,6 +392,42 @@ class AtolyeTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_giris_ve_cikislarda_once_sadece_musteri_isimleri_gorunur(): void
+    {
+        $diger = Account::factory()->create(['name' => 'Başka Firma']);
+        $this->giris(['product' => '14 ayar bilezik']);
+        $this->giris(['product' => '18 ayar yüzük']);
+        $this->giris(['account_id' => $diger->id, 'product' => '8 ayar küpe']);
+        $this->cikis(['product' => 'Zincir']);
+
+        $this->actingAs($this->user);
+
+        // İsim listesi: işlemler görünmez, sadece müşteriler (ada göre) ve işlem sayısı
+        $this->get(route('work-orders.index'))->assertOk()
+            ->assertSeeInOrder(['Başka Firma', '1 giriş', 'Döküm Firması', '2 giriş'])
+            ->assertSee(route('work-orders.index', ['cari' => $this->firma->id]), false)
+            ->assertDontSee('14 ayar bilezik')
+            ->assertDontSee('A00001');
+
+        // İsme tıklayınca sadece o müşterinin işlemleri
+        $this->get(route('work-orders.index', ['cari' => $this->firma->id]))->assertOk()
+            ->assertSee('← Tüm müşteriler')
+            ->assertSee('14 ayar bilezik')
+            ->assertSee('18 ayar yüzük')
+            ->assertDontSee('8 ayar küpe');
+
+        // Çıkışlar: sadece çıkışı olan müşteri
+        $this->get(route('workshop-deliveries.index'))->assertOk()
+            ->assertSee('Döküm Firması')
+            ->assertSee('1 çıkış')
+            ->assertDontSee('Başka Firma')
+            ->assertDontSee('Zincir');
+        $this->get(route('workshop-deliveries.index', ['cari' => $this->firma->id]))->assertSee('Zincir');
+
+        // Arama yapılınca doğrudan işlemler listelenir
+        $this->get(route('work-orders.index', ['q' => 'küpe']))->assertSee('8 ayar küpe')->assertDontSee('14 ayar bilezik');
+    }
+
     public function test_atolye_sayfalari_acilir(): void
     {
         $bilezik = $this->giris();
@@ -399,9 +435,9 @@ class AtolyeTest extends TestCase
 
         $this->actingAs($this->user);
 
-        $this->get(route('work-orders.index'))->assertOk()
+        $this->get(route('work-orders.index', ['cari' => $this->firma->id]))->assertOk()
             ->assertSee('Atölyeye Giriş')->assertSee('Atölyeden Çıkış')->assertSee('14 ayar bilezik');
-        $this->get(route('workshop-deliveries.index'))->assertOk()->assertSee('T00001')->assertSee('Yüzük');
+        $this->get(route('workshop-deliveries.index', ['cari' => $this->firma->id]))->assertOk()->assertSee('T00001')->assertSee('Yüzük');
         $this->get(route('workshop-deliveries.create'))->assertOk()->assertSee('Döküm Firması');
         $this->get(route('work-orders.create'))->assertOk();
         $this->get(route('work-orders.show', $bilezik))->assertOk()->assertSee('Bu Müşteriye Çıkış Yap')->assertSee('40,000 gr');

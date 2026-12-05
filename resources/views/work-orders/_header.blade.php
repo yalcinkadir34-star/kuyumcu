@@ -22,9 +22,9 @@
         <div class="mt-1 text-xs text-stone-500">%{{ number_format($summary['ramat_orani'], 1, ',', '.') }} · <a href="{{ route('ramat.index') }}" class="font-medium text-gold-700 hover:underline">Ramat hesabı →</a></div>
     </div>
     <div class="card p-5">
-        <div class="text-sm font-medium text-stone-500">Ramattaki has</div>
+        <div class="text-sm font-medium text-stone-500">Ramatta kalan has</div>
         <div class="mt-2 text-2xl font-semibold tabular-nums text-gold-800">{{ Amount::formatMilli($summary['ramat_has'], $gr) }}</div>
-        <div class="mt-1 text-xs text-stone-500">Ortalama giriş milyemiyle</div>
+        <div class="mt-1 text-xs text-stone-500">Satış ve has altın dahil, ayar milyemiyle</div>
     </div>
     <div class="card p-5">
         <div class="text-sm font-medium text-stone-500">Bu ay giriş</div>
