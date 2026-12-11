@@ -835,6 +835,18 @@ değil saat-dakika-saniye sırasına göre görmek istiyorum."
   - İki listede de müşteri adının yanında **"Güncel bakiye"** (en son işlemden sonra, `work-orders/_filters`)
 - Testler: 111 test, hepsi geçiyor
 
+### ✅ v0.17: Atölye giriş ve çıkışında Düzelt butonu (11.12.2026)
+- **Kullanıcı isteği:** "Atölyeden ürün çıkarken bazen yanlışlıkla Enter'a basıyorum, işlemi silip tekrar yapmak zorunda kalıyorum;
+  giriş ve çıkışa düzeltme butonu koyalım". **Enter tuşu değiştirilmedi** (kullanıcı: "kayıt etsin Enter tuşu, onu değiştirme")
+- **Çıkışlar** listesinde her satırda **Düzelt** → `GET /atolye/cikislar/{id}/duzelt`, `PUT /atolye/cikislar/{id}`
+  - Yeni çıkış formu satırları dolu açılır (ürün, gram, milyem, tür, tarih, not); satır eklenip silinebilir
+  - Kaydedince eski satırlar ve cari kayıtları silinir, yenileri yazılır; **çıkış numarası aynı kalır** (`saveWithLines` düzeltmeyi de yapar)
+  - Kalan kontrolü: bu çıkışın eski gramı müşterinin kalanına geri sayılır; önizlemede de eski has/gram geri eklenir (`data-own-*`)
+  - Kayıttan sonra müşterinin çıkışlarına dönülür, fiş yazdırma kutusu çıkar
+  - ⚠️ Düzeltilen çıkışın cari satırlarındaki MUTABIK işareti yeni kayıtlara taşınmaz
+- **Girişler** listesinde her satırda **Düzelt** (mevcut giriş düzeltme ekranına gider); silme yine sadece yönetici
+- Testler: 113 test, hepsi geçiyor
+
 ### 🧪 Deneme carileri
 - **`halit` (C00005, id 6)** ve **`kadir` (C00006, id 7)** kullanıcının **deneme** carileridir
 - **02.10.2026: ikisi de sıfırlandı** (kullanıcı: "deneme olarak halit ve kadir hesabını kullandık, bunları sıfırla").

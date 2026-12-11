@@ -68,6 +68,33 @@ class WorkshopDeliveryController extends Controller
 
     public function create(Request $request): View
     {
+        return view('workshop-deliveries.create', $this->formData($request->integer('cari') ?: null));
+    }
+
+    /** Çıkışı düzeltme (ör. yanlışlıkla Enter'a basılıp eksik kaydedilen çıkış): aynı form, satırları dolu. */
+    public function edit(WorkOrderDelivery $delivery): View
+    {
+        $delivery->load('lines');
+
+        return view('workshop-deliveries.create', $this->formData($delivery->account_id, $delivery));
+    }
+
+    public function update(WorkshopDeliveryRequest $request, WorkOrderDelivery $delivery): RedirectResponse
+    {
+        $delivery->fill($request->deliveryData());
+        $delivery->saveWithLines($request->linesData(), $request->user()->id);
+
+        $gr = new Currency(['symbol' => 'gr', 'decimals' => 3]);
+
+        return redirect()->route('workshop-deliveries.index', ['cari' => $delivery->account_id])
+            ->with('success', "{$delivery->number} çıkışı düzeltildi: toplam ".Amount::formatMilli($delivery->grossOutMilli(), $gr)
+                .', '.Amount::formatMilli($delivery->hasOutMilli(), $gr).' has. Cari kaydı yeniden hesaplandı.')
+            ->with('receipt_delivery_id', $delivery->id)
+            ->with('bakiye_cari', $delivery->account_id);
+    }
+
+    private function formData(?int $selected, ?WorkOrderDelivery $delivery = null): array
+    {
         $totals = WorkshopTotals::forAccounts();
 
         // Carisi kayıtlı tüm aktif müşteriler: atölyede ürünü olmayana da (satış) çıkış yapılabilir
@@ -97,14 +124,15 @@ class WorkshopDeliveryController extends Controller
             ]];
         });
 
-        return view('workshop-deliveries.create', [
+        return [
             'accounts' => $accounts,
             'info' => $info,
             // Müşteri seçilince altında güncel bakiyesi görünür
             'balanceTexts' => Balances::textsForAccounts($accounts->pluck('id')->all()),
             'hasBalances' => Balances::hasForAccounts($accounts->pluck('id')->all()),
-            'selected' => $request->integer('cari') ?: null,
-        ]);
+            'selected' => $selected,
+            'delivery' => $delivery,
+        ];
     }
 
     public function store(WorkshopDeliveryRequest $request): RedirectResponse

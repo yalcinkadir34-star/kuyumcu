@@ -343,8 +343,13 @@ if (deliveryForm) {
             if (Number.isFinite(has)) totalHas += has;
         });
 
+        // Düzeltmede bu çıkışın eski hali bakiyeye ve ramata zaten işlenmiş: önizlemede geri eklenir
+        const isOwn = deliveryForm.dataset.ownAccount === account.value;
+        const ownHas = isOwn ? Number(deliveryForm.dataset.ownHas || 0) : 0;
+        const ownGram = isOwn ? Number(deliveryForm.dataset.ownGram || 0) : 0;
+
         const selected = info[account.value];
-        const remaining = selected ? Number(selected.kalanSayi) : NaN;
+        const remaining = selected ? Number(selected.kalanSayi) + ownGram : NaN;
 
         set('[data-total-gram]', totalGram > 0 ? formatNumber(totalGram) : '—');
         set('[data-preview-has]', totalHas > 0 ? formatNumber(totalHas) : '—');
@@ -352,9 +357,10 @@ if (deliveryForm) {
 
         // Çıkış cariye has borç yazar: bakiye has kadar artar
         const balance = balanceOf(deliveryForm, account.value);
+        const before = balance.has - ownHas;
         set('[data-account-balance]', balance.text);
-        set('[data-balance-now]', balanceLabel(balance.has));
-        set('[data-balance-after]', balanceLabel(balance.has + totalHas));
+        set('[data-balance-now]', balanceLabel(before));
+        set('[data-balance-after]', balanceLabel(before + totalHas));
 
         // Satışta ramat değişmez: "kalacak" kutusu gizlenir
         deliveryForm.querySelector('[data-preview-remaining-box]').classList.toggle('invisible', kind() !== 'atolye');
@@ -428,7 +434,11 @@ if (deliveryForm) {
 
     const onAccount = (event) => {
         const selected = info[account.value];
-        remainingText.textContent = selected ? `Atölyede kalan ürünü: ${selected.kalan}` : '';
+        // Düzeltmede bu çıkışın eski gramı kalana geri eklenir
+        const ownGram = deliveryForm.dataset.ownAccount === account.value ? Number(deliveryForm.dataset.ownGram || 0) : 0;
+        remainingText.textContent = selected
+            ? `Atölyede kalan ürünü: ${ownGram ? `${formatNumber(Number(selected.kalanSayi) + ownGram)} gr (bu çıkış hariç)` : selected.kalan}`
+            : '';
 
         // Boş milyem kutularına müşterinin son çıkış milyemi
         if (selected?.sonMilyem) {

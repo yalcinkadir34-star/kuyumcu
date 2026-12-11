@@ -91,6 +91,11 @@
                                 <x-cari-bakiye :milli="$balancesAfter[$delivery->lines->max('out_transaction_id')] ?? 0" :currency="$gr" />
                             </td>
                             <td class="text-right whitespace-nowrap">
+                                <a href="{{ route('workshop-deliveries.edit', $delivery) }}"
+                                   class="inline-flex items-center gap-1 rounded px-1.5 py-1 text-xs font-medium text-stone-500 hover:bg-gold-50 hover:text-gold-800" title="Çıkışı düzelt">
+                                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+                                    Düzelt
+                                </a>
                                 <a href="{{ route('workshop-deliveries.receipt', $delivery) }}" data-print-receipt
                                    class="inline-flex items-center gap-1 rounded px-1.5 py-1 text-xs font-medium text-stone-500 hover:bg-gold-50 hover:text-gold-800" title="Müşteri fişini yazdır">
                                     <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z"/></svg>

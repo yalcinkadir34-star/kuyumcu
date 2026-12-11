@@ -68,8 +68,15 @@ class WorkshopDeliveryRequest extends FormRequest
                 return;
             }
 
+            $accountId = (int) $this->input('account_id');
             $total = collect($this->input('lines'))->sum(fn ($line) => Amount::toMilli(Amount::parse($line['gross_out'])));
-            $ramat = WorkshopTotals::forAccount((int) $this->input('account_id'))['ramat_gram'];
+            $ramat = WorkshopTotals::forAccount($accountId)['ramat_gram'];
+
+            // Düzeltmede bu çıkışın eski hali ramattan zaten düşülmüş: geri eklenir
+            $editing = $this->route('delivery');
+            if ($editing instanceof WorkOrderDelivery && ! $editing->isSale() && $editing->account_id === $accountId) {
+                $ramat += $editing->grossOutMilli();
+            }
 
             if ($total > $ramat) {
                 $kalan = Amount::formatMilli(max($ramat, 0), new Currency(['symbol' => 'gr', 'decimals' => 3]));

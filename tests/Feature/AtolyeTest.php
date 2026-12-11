@@ -460,6 +460,65 @@ class AtolyeTest extends TestCase
             ->assertSeeInOrder(['SON DURUM', '36,150 gr']);
     }
 
+    public function test_cikis_duzeltilir_numara_ayni_kalir_cari_yeniden_hesaplanir(): void
+    {
+        // 200 gr 0,585 girdi (117 has alacak); yanlışlıkla Enter'a basıldı: tek satır 100 gr 0,625 kaydedildi
+        $this->giris();
+        $this->cikis(['product' => '14 ayar', 'gross_out' => '100', 'purity_out' => '0,625']);
+        $delivery = WorkOrderDelivery::first();
+        $oldTransactionId = $delivery->lines->first()->out_transaction_id;
+
+        // Listede Düzelt butonu, düzeltme formu satırlarla dolu
+        $this->get(route('workshop-deliveries.index', ['cari' => $this->firma->id]))
+            ->assertSee(route('workshop-deliveries.edit', $delivery), false)
+            ->assertSee('Düzelt');
+        $this->get(route('workshop-deliveries.edit', $delivery))
+            ->assertOk()
+            ->assertSee('T00001 çıkışını düzelt')
+            ->assertSee('value="100"', false)
+            ->assertSee('value="0,625"', false)
+            ->assertSee('data-own-gram="100.000"', false)
+            ->assertSee('Düzeltmeyi Kaydet');
+
+        // Düzelt: ikinci satır eklenir; toplam 200 gr = müşterinin bütün kalanı (kendi eski 100 gr'ı geri sayılır)
+        $this->put(route('workshop-deliveries.update', $delivery), [
+            'account_id' => $this->firma->id,
+            'kind' => 'atolye',
+            'delivered_at' => '2026-09-10T10:00:00',
+            'lines' => [
+                ['product' => '14 ayar', 'gross_out' => '100', 'purity_out' => '0,625'],
+                ['product' => '18 ayar', 'gross_out' => '100', 'purity_out' => '0,615'],
+            ],
+        ])->assertSessionHasNoErrors()
+            ->assertRedirect(route('workshop-deliveries.index', ['cari' => $this->firma->id]))
+            ->assertSessionHas('success');
+
+        $delivery->refresh()->load('lines');
+        $this->assertSame('T00001', $delivery->number);
+        $this->assertSame(1, WorkOrderDelivery::count());
+        $this->assertCount(2, $delivery->lines);
+        $this->assertNull(Transaction::find($oldTransactionId)); // eski cari kaydı silindi, yenileri yazıldı
+        $this->assertSame(2, Transaction::where('document_no', 'T00001')->count());
+        // 117 alacak − (62,5 + 61,5) borç = 7 borçlu
+        $this->assertSame(7_000, $this->hasBakiye());
+        $this->assertSame(0, WorkshopTotals::forAccount($this->firma->id)['ramat_gram']);
+
+        // Kalanı aşan düzeltme reddedilir
+        $this->put(route('workshop-deliveries.update', $delivery), [
+            'account_id' => $this->firma->id, 'kind' => 'atolye', 'delivered_at' => '2026-09-10T10:00:00',
+            'lines' => [['product' => '14 ayar', 'gross_out' => '201', 'purity_out' => '0,625']],
+        ])->assertSessionHasErrors('lines');
+    }
+
+    public function test_giris_listesinde_duzelt_butonu(): void
+    {
+        $order = $this->giris();
+
+        $this->actingAs($this->user)->get(route('work-orders.index', ['cari' => $this->firma->id]))
+            ->assertSee(route('work-orders.edit', $order), false)
+            ->assertSee('Düzelt');
+    }
+
     public function test_atolye_sayfalari_acilir(): void
     {
         $bilezik = $this->giris();

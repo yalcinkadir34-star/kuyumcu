@@ -105,6 +105,12 @@ class WorkOrderDelivery extends Model
     public function saveWithLines(array $lines, ?int $userId = null): void
     {
         DB::transaction(function () use ($lines, $userId) {
+            // Düzeltmede: eski satırlar ve cari kayıtları silinir, yenileri yazılır (çıkış numarası aynı kalır)
+            if ($this->exists) {
+                Transaction::whereIn('id', $this->lines()->pluck('out_transaction_id')->filter())->delete();
+                $this->lines()->delete();
+            }
+
             $this->created_by ??= $userId;
             $this->save(); // numara oluşsun
 

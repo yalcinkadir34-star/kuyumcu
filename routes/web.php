@@ -35,6 +35,8 @@ Route::middleware(['auto-login', 'auth', 'active'])->group(function () {
         Route::get('/', [WorkshopDeliveryController::class, 'index'])->name('index');
         Route::get('/yeni', [WorkshopDeliveryController::class, 'create'])->name('create');
         Route::post('/', [WorkshopDeliveryController::class, 'store'])->name('store');
+        Route::get('/{delivery}/duzelt', [WorkshopDeliveryController::class, 'edit'])->name('edit');
+        Route::put('/{delivery}', [WorkshopDeliveryController::class, 'update'])->name('update');
         Route::delete('/{delivery}', [WorkshopDeliveryController::class, 'destroy'])->name('destroy');
         Route::get('/{delivery}/fis', [WorkshopDeliveryController::class, 'receipt'])->name('receipt');
     });
