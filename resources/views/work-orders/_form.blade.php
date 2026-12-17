@@ -3,6 +3,7 @@
 @use('App\Support\Workshop')
 
 <div class="card" data-workorder-form data-last-purities='@json($lastPurities)' data-ayar-milyem='@json(config("kuyumcu.ayar_milyem"))'
+     data-account-purities='@json($accountPurities)'
      data-balance-texts='@json($balanceTexts)' data-has-balances='@json($hasBalances)'
      @if ($order->exists) data-own-account="{{ $order->account_id }}" data-own-has="{{ $order->has_in }}" @endif>
     <div class="grid gap-5 p-5 sm:grid-cols-2">
@@ -44,7 +45,7 @@
                     <button type="button" data-ayar-pick="{{ $ayar }}"
                             class="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm text-stone-700 shadow-sm transition hover:border-gold-400 hover:bg-gold-50 data-[active]:border-gold-500 data-[active]:bg-gold-500 data-[active]:text-white">
                         <span class="font-semibold">{{ $ayar }} ayar</span>
-                        <span class="ml-1 tabular-nums opacity-70">{{ $milyem }}</span>
+                        <span class="ml-1 tabular-nums opacity-70" data-ayar-label>{{ $milyem }}</span>
                     </button>
                 @endforeach
             </div>

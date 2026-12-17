@@ -854,6 +854,17 @@ değil saat-dakika-saniye sırasına göre görmek istiyorum."
 - Sonuç: HAKAN alınan 9,426 · verilen 0 · net **9,426** (önce 4,775). Ramatta da artık 24 ayar olarak sayılır. Cari bakiyeler değişmedi
 - Testler: 114 test, hepsi geçiyor
 
+### ✅ v0.18: Müşteriye özel giriş milyemi (17.12.2026)
+- **Kullanıcı isteği:** "Bir cariye mahsus girişleri 10 milyem yukarısına girmemiz gerekiyor. Mustafa carisi: 0,585 yerine 0,595,
+  0,750 yerine 0,760 hazır şekilde gelsin"
+- Cari kartında **Atölye giriş işçiliği (milyem)** alanı (`accounts.entry_labor_milyem`, varsayılan 0, en fazla 80). **MUSTAFA = 10**
+- Atölye **giriş** formunda o müşteri seçilince ayar butonları ve milyem özel gelir: 8→0,343 · 10→0,427 · 14→0,595 · 18→0,760 · 22→0,926.
+  **24 ayar (0,995) değişmez.** Müşteri değişince milyem de değişir; elle yazılan milyeme dokunulmaz
+  - `Workshop::entryPurities()`, `data-account-purities` (`resources/js/app.js`)
+- Sadece giriş formunun önerisi değişti: eski kayıtlar, çıkış formu, ramat ve işçilik hesapları aynı
+- Yedek: `storage/app/yedek/kuyumcu-2026-12-17-giris-iscilik-oncesi.sql`
+- Testler: 115 test, hepsi geçiyor
+
 ### 🧪 Deneme carileri
 - **`halit` (C00005, id 6)** ve **`kadir` (C00006, id 7)** kullanıcının **deneme** carileridir
 - **02.10.2026: ikisi de sıfırlandı** (kullanıcı: "deneme olarak halit ve kadir hesabını kullandık, bunları sıfırla").

@@ -115,6 +115,21 @@ class Workshop
             : (string) $purity;
     }
 
+    /**
+     * Atölye girişinde önerilen ayar milyemleri, müşterinin giriş işçiliği eklenmiş olarak:
+     * 10 milyem → [14 => '0,595', 18 => '0,760', ...]. 24 ayar (has) değişmez.
+     *
+     * @return array<int, string>
+     */
+    public static function entryPurities(int $laborMilyem): array
+    {
+        return collect(config('kuyumcu.ayar_milyem'))
+            ->map(fn (string $milyem, int $ayar) => $ayar === 24 ? $milyem : self::formatPurity(
+                sprintf('%.4F', (self::purityToInt(self::parsePurity($milyem)) + $laborMilyem * 10) / self::PURITY_SCALE)
+            ))
+            ->all();
+    }
+
     /** Fire yüzdesi (ör. 20.0). Giriş sıfırsa 0. */
     public static function fireRate(int $fireMilli, int $grossInMilli): float
     {

@@ -519,6 +519,31 @@ class AtolyeTest extends TestCase
             ->assertSee('Düzelt');
     }
 
+    public function test_musteriye_ozel_giris_iscilikli_milyemler_hazir_gelir(): void
+    {
+        // Cari kartından 10 milyem giriş işçiliği (MUSTAFA): 14 ayar 0,595, 18 ayar 0,760; 24 ayar değişmez
+        $this->actingAs($this->user)->put(route('accounts.update', $this->firma), [
+            'type' => $this->firma->type->value, 'name' => $this->firma->name, 'is_active' => '1', 'entry_labor_milyem' => '10',
+        ])->assertSessionHasNoErrors();
+        $this->assertSame(10, $this->firma->refresh()->entry_labor_milyem);
+
+        $beklenen = [8 => '0,343', 10 => '0,427', 14 => '0,595', 18 => '0,760', 22 => '0,926', 24 => '0,995'];
+        $this->assertSame($beklenen, \App\Support\Workshop::entryPurities(10));
+        $this->assertSame(config('kuyumcu.ayar_milyem'), \App\Support\Workshop::entryPurities(0));
+
+        // Formda sadece bu müşteri için özel tablo; diğerleri normal ayar milyemini kullanır
+        Account::factory()->create();
+        $this->get(route('work-orders.create'))->assertOk()
+            ->assertViewHas('accountPurities', fn ($p) => $p->all() === [$this->firma->id => $beklenen]);
+        $this->get(route('accounts.edit', $this->firma))->assertOk()->assertSee('Atölye giriş işçiliği');
+
+        // Boş bırakılırsa 0
+        $this->put(route('accounts.update', $this->firma), [
+            'type' => $this->firma->type->value, 'name' => $this->firma->name, 'is_active' => '1', 'entry_labor_milyem' => '',
+        ])->assertSessionHasNoErrors();
+        $this->assertSame(0, $this->firma->refresh()->entry_labor_milyem);
+    }
+
     public function test_atolye_sayfalari_acilir(): void
     {
         $bilezik = $this->giris();

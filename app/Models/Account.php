@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['code', 'type', 'name', 'contact_person', 'phone', 'email', 'tax_office', 'tax_number', 'address', 'notes', 'is_active'])]
+#[Fillable(['code', 'type', 'name', 'contact_person', 'phone', 'email', 'tax_office', 'tax_number', 'address', 'notes', 'entry_labor_milyem', 'is_active'])]
 class Account extends Model
 {
     use HasFactory;
@@ -20,6 +20,7 @@ class Account extends Model
         return [
             'type' => AccountType::class,
             'is_active' => 'boolean',
+            'entry_labor_milyem' => 'integer',
         ];
     }
 

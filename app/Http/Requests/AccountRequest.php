@@ -16,6 +16,11 @@ class AccountRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge(['is_active' => $this->boolean('is_active')]);
+
+        // Boş bırakılırsa giriş işçiliği yok
+        if ($this->exists('entry_labor_milyem') && blank($this->input('entry_labor_milyem'))) {
+            $this->merge(['entry_labor_milyem' => 0]);
+        }
     }
 
     public function rules(): array
@@ -30,7 +35,13 @@ class AccountRequest extends FormRequest
             'tax_number' => ['nullable', 'string', 'max:20'],
             'address' => ['nullable', 'string', 'max:1000'],
             'notes' => ['nullable', 'string', 'max:2000'],
+            'entry_labor_milyem' => ['sometimes', 'integer', 'min:0', 'max:80'],
             'is_active' => ['boolean'],
         ];
+    }
+
+    public function attributes(): array
+    {
+        return ['entry_labor_milyem' => 'giriş işçiliği'];
     }
 }

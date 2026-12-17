@@ -172,6 +172,8 @@ if (workOrderForm) {
     const hint = workOrderForm.querySelector('[data-purity-hint]');
     const lastPurities = JSON.parse(workOrderForm.dataset.lastPurities || '{}');
     const ayarMilyem = JSON.parse(workOrderForm.dataset.ayarMilyem || '{}');
+    // Giriş işçiliği olan müşteride (cari kartı) ayar milyemleri farklıdır: 14 ayar 0,585 yerine 0,595
+    const accountPurities = JSON.parse(workOrderForm.dataset.accountPurities || '{}');
 
     // Düzenleme ya da hatalı form dönüşünde mevcut değer korunur
     let purityTouched = purity.value.trim() !== '';
@@ -198,15 +200,17 @@ if (workOrderForm) {
     const fill = () => {
         const ayar = ayarOf();
         const last = lastPurities[account.value];
+        const milyem = accountPurities[account.value] ?? ayarMilyem;
 
-        // Seçili ayar butonunu vurgula
+        // Seçili ayar butonunu vurgula, yanına müşteriye göre milyemini yaz
         workOrderForm.querySelectorAll('[data-ayar-pick]').forEach((button) => {
             button.toggleAttribute('data-active', button.dataset.ayarPick === ayar);
+            button.querySelector('[data-ayar-label]').textContent = milyem[button.dataset.ayarPick];
         });
 
         if (ayar) {
-            hint.textContent = `${ayar} ayar → ${ayarMilyem[ayar]} (değiştirebilirsiniz)`;
-            if (!purityTouched) purity.value = ayarMilyem[ayar];
+            hint.textContent = `${ayar} ayar → ${milyem[ayar]} (değiştirebilirsiniz)`;
+            if (!purityTouched) purity.value = milyem[ayar];
         } else {
             hint.textContent = last ? `Bu firmanın son girişi: ${last}` : '';
             if (!purityTouched && last) purity.value = last;

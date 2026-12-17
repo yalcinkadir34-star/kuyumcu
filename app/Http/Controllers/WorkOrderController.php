@@ -150,11 +150,14 @@ class WorkOrderController extends Controller
         $accounts = Account::query()
             ->where(fn ($q) => $q->where('is_active', true)->orWhere('id', $order->account_id))
             ->orderBy('name')
-            ->get(['id', 'code', 'name']);
+            ->get(['id', 'code', 'name', 'entry_labor_milyem']);
 
         return [
             'order' => $order,
             'accounts' => $accounts,
+            // Giriş işçiliği olan müşteriler (cari kartı): ayar milyemleri onlara özel gelir (14 ayar → 0,595)
+            'accountPurities' => $accounts->where('entry_labor_milyem', '>', 0)
+                ->mapWithKeys(fn (Account $a) => [$a->id => Workshop::entryPurities($a->entry_labor_milyem)]),
             // Firma seçilince altında güncel bakiyesi görünür
             'balanceTexts' => Balances::textsForAccounts($accounts->pluck('id')->all()),
             'hasBalances' => Balances::hasForAccounts($accounts->pluck('id')->all()),
