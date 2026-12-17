@@ -107,6 +107,21 @@ class IscilikTest extends TestCase
         $this->assertSame(48_999 - 3_832, $labor['net']);
     }
 
+    public function test_24_ayar_giriste_iscilik_verilmis_sayilmaz(): void
+    {
+        // HAKAN örneği (A00381): 24 ayar 0,995 girişi 22 ayar (0,916) sayılıp 4,650 işçilik verilmiş görünüyordu
+        $hakan = Account::factory()->create(['name' => 'Hakan']);
+        $this->giris($hakan, '24 ayar', '58,87', '0,995');
+        $this->cikis($hakan, [['product' => '14 ayar', 'gross_out' => '26,91', 'purity_out' => '0,660']]);
+
+        $labor = Labor::forAccounts()[$hakan->id];
+
+        $this->assertSame([14, 24], array_keys($labor['ayarlar']));
+        $this->assertSame(0, $labor['giris_iscilik']);
+        $this->assertSame(0, $labor['ayarlar'][24]['net']);
+        $this->assertSame($labor['ayarlar'][14]['net'], $labor['net']);
+    }
+
     public function test_tarih_araligi_ve_menu(): void
     {
         $firma = Account::factory()->create(['name' => 'Firma']);

@@ -76,7 +76,7 @@ class Workshop
     }
 
     /**
-     * Ürünün ayarı (8, 10, 14, 18, 22). Önce ürün adına bakılır ("14 AYAR bilezik", "18k");
+     * Ürünün ayarı (8, 10, 14, 18, 22, 24). Önce ürün adına bakılır ("14 AYAR bilezik", "18k");
      * adda ayar yoksa milyeme en yakın ayar alınır (milyem işçilik içerdiği için ayarın biraz üstündedir).
      * Tablo: config/kuyumcu.php → ayar_milyem
      */

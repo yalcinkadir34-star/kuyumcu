@@ -847,6 +847,13 @@ değil saat-dakika-saniye sırasına göre görmek istiyorum."
 - **Girişler** listesinde her satırda **Düzelt** (mevcut giriş düzeltme ekranına gider); silme yine sadece yönetici
 - Testler: 113 test, hepsi geçiyor
 
+### ✅ v0.17.1: 24 ayar (0,995) ayar tablosuna eklendi (17.12.2026)
+- **Kullanıcı sorusu:** "Neden hakan adlı müşteriye 4,65 işçilik ödemişim?" Ödenmemişti: 24 ayar girişi (A00381, 58,870 gr × 0,995)
+  tabloda 24 ayar olmadığı için en yakın ayar 22 (0,916) sayılıyor, 58,870 × 0,079 = 4,650 verilen işçilik görünüyordu
+- `config/kuyumcu.php` → `ayar_milyem`: **24 => 0,995** (kullanıcı onayladı). Giriş ve çıkış formlarına 24 ayar butonu da geldi
+- Sonuç: HAKAN alınan 9,426 · verilen 0 · net **9,426** (önce 4,775). Ramatta da artık 24 ayar olarak sayılır. Cari bakiyeler değişmedi
+- Testler: 114 test, hepsi geçiyor
+
 ### 🧪 Deneme carileri
 - **`halit` (C00005, id 6)** ve **`kadir` (C00006, id 7)** kullanıcının **deneme** carileridir
 - **02.10.2026: ikisi de sıfırlandı** (kullanıcı: "deneme olarak halit ve kadir hesabını kullandık, bunları sıfırla").

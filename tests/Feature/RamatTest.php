@@ -73,6 +73,8 @@ class RamatTest extends TestCase
         $this->assertSame(18, Workshop::ayarOf('18 ayar yüzük', '0.7900'));
         $this->assertSame(8, Workshop::ayarOf('bilezik 8ayar', '0.3830'));
         $this->assertSame(22, Workshop::ayarOf('22k', '0.9160'));
+        $this->assertSame(24, Workshop::ayarOf('24 ayar', '0.9950'));
+        $this->assertSame(24, Workshop::ayarOf('külçe', '0.9950'));
         // Adda ayar yoksa milyeme en yakın ayar (işçilikli milyem ayarın biraz üstünde)
         $this->assertSame(14, Workshop::ayarOf(null, '0.6150'));
         $this->assertSame(18, Workshop::ayarOf('yüzük', '0.7750'));
